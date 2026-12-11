@@ -133,7 +133,8 @@
     "chooseDaysHint": "Valitse päivät napsauttamalla niitä kalenterissa.",
     "afterMidnightHint": "Puolenyön jälkeiset ajat kuuluvat edelliseen iltaan: perjantain vuoro 20:00–02:00 päättyy lauantaina klo 02:00.",
     "chooseDay": "Valitse vähintään yksi baaripäivä",
-    "endAfterStart": "Vuoron täytyy päättyä alkamisen jälkeen (baaripäivä kestää avaamisesta sulkemiseen)",
+    "endAfterStart": "Vuoron täytyy päättyä alkamisen jälkeen",
+    "outsideHours": "Vuoron täytyy alkaa aikaisintaan {{from}} ja ennen sulkemista, ja päättyä viimeistään {{to}}",
     "add_one": "Lisää vuoro",
     "add_other": "Lisää {{count}} vuoroa",
     "employeeOption": "{{name}} ({{role}})"

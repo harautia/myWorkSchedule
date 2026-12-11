@@ -1,14 +1,17 @@
 import { useState } from 'react'
 import { addMinutes } from 'date-fns'
 import { useTranslation } from 'react-i18next'
+import TimeSelect from './TimeSelect'
 import DayPicker from './DayPicker'
 import {
-  barDayStart,
+  isWithinSchedule,
+  openHoursInSchedule,
+  scheduleDayStart,
+  shiftEndTimes,
+  shiftStartTimes,
   toTimeInput,
   formatDate,
   fromDayKey,
-  openMinutes,
-  SNAP_MINUTES,
   timeOnBarDay
 } from '../utils/dates'
 import { dayKey } from '../utils/lanes'
@@ -19,15 +22,15 @@ const DEFAULT_SHIFT_MINUTES = 8 * 60
 
 // Managers: plan the same shift for one employee on one or more bar days.
 // Opened by clicking an empty spot in the week view (day and startMinutes =
-// minutes from opening), or by "Add shift"; that day is chosen to start with.
+// minutes from the schedule day's start, an hour before opening), or by "Add shift"; that day is chosen to start with.
 // onSave([{ employeeId, start, end }, ...]) returns a promise.
 const NewShiftForm = ({ employees, day, startMinutes, onSave, onCancel }) => {
   const { t } = useTranslation()
-  const opening = barDayStart(day)
+  const opening = scheduleDayStart(day)
   const [form, setForm] = useState({
     employeeId: '',
     start: toTimeInput(addMinutes(opening, startMinutes)),
-    end: toTimeInput(addMinutes(opening, Math.min(startMinutes + DEFAULT_SHIFT_MINUTES, openMinutes())))
+    end: toTimeInput(addMinutes(opening, Math.min(startMinutes + DEFAULT_SHIFT_MINUTES, openHoursInSchedule().to * 60)))
   })
   const [days, setDays] = useState(() => new Set([dayKey(day)]))
   const [error, setError] = useState(null)
@@ -49,6 +52,9 @@ const NewShiftForm = ({ employees, day, startMinutes, onSave, onCancel }) => {
   const handleSubmit = async (event) => {
     event.preventDefault()
     if (!chosenDays.length) return setError(t('shiftForm.chooseDay'))
+    if (!isWithinSchedule(form.start, form.end)) {
+      return setError(t('shiftForm.outsideHours', { from: shiftStartTimes()[0], to: shiftEndTimes().at(-1) }))
+    }
     const shifts = chosenDays.map((shiftDay) => ({
       employeeId: Number(form.employeeId),
       start: timeOnBarDay(shiftDay, form.start),
@@ -86,11 +92,11 @@ const NewShiftForm = ({ employees, day, startMinutes, onSave, onCancel }) => {
         </label>
         <label className="form-field">
           {t('shiftForm.start')}
-          <input type="time" value={form.start} onChange={set('start')} step={SNAP_MINUTES * 60} required />
+          <TimeSelect value={form.start} onChange={set('start')} times={shiftStartTimes()} required />
         </label>
         <label className="form-field">
           {t('shiftForm.end')}
-          <input type="time" value={form.end} onChange={set('end')} step={SNAP_MINUTES * 60} required />
+          <TimeSelect value={form.end} onChange={set('end')} times={shiftEndTimes()} required />
         </label>
         <div className="form-field form-grid-full">
           {t('shiftForm.barDays')}

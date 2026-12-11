@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next'
-import { formatDate, formatShortTime, isSameDay, isSameMonth, weekdayNames, weekStart } from '../utils/dates'
+import { formatDate, formatTime, isSameDay, isSameMonth, weekdayNames, weekStart } from '../utils/dates'
 import { dayKey, employeeOrder, shiftsOnDay } from '../utils/lanes'
 
 const MAX_CHIPS = 3
@@ -56,7 +56,7 @@ const MonthView = ({
                     className="month-chip"
                     style={{ '--shift-color': employee.color }}
                   >
-                    {employee.name} {formatShortTime(shift.start)}–{formatShortTime(shift.end)}
+                    {employee.name} {formatTime(shift.start)}–{formatTime(shift.end)}
                   </li>
                 )
               })}

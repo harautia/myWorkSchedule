@@ -49,10 +49,60 @@ const closesMinutes = () => {
   const closes = toMinutes(bar.closesAt)
   return closes <= opensMinutes() ? closes + MINUTES_PER_DAY : closes
 }
-const isOvernight = () => closesMinutes() > MINUTES_PER_DAY
+// The schedule day: shifts may start up to an hour before opening (setting up)
+// and end up to an hour after closing (closing down). A bar open 10:00-04:00
+// schedules 09:00-05:00. The margins shrink so the schedule day fits in 24 h,
+// and it never starts before the opening day's midnight.
+const SCHEDULE_MARGIN_MINUTES = 60
+const marginMinutes = () =>
+  Math.min(SCHEDULE_MARGIN_MINUTES, Math.floor((MINUTES_PER_DAY - (closesMinutes() - opensMinutes())) / 2))
+const scheduleStartMinutes = () => opensMinutes() - Math.min(marginMinutes(), opensMinutes())
+const scheduleEndMinutes = () => closesMinutes() + marginMinutes()
 
-// Minutes from opening to closing.
-export const openMinutes = () => closesMinutes() - opensMinutes()
+// Minutes from the schedule day's start to its end.
+export const scheduleMinutes = () => scheduleEndMinutes() - scheduleStartMinutes()
+
+// Minutes from the opening day's midnight for 'HH:mm' on a bar day: when the
+// schedule day runs past midnight, times before its start are after midnight
+// (02:00 = 1560).
+const barDayMinutes = (time) => {
+  const minutes = toMinutes(time)
+  return scheduleEndMinutes() > MINUTES_PER_DAY && minutes < scheduleStartMinutes()
+    ? minutes + MINUTES_PER_DAY
+    : minutes
+}
+
+// A shift starts before closing, so it belongs to the bar day it starts on
+// (also in the backend), and ends within the schedule day.
+const lastStartMinutes = () => closesMinutes() - SNAP_MINUTES
+
+// Whether 'HH:mm'-'HH:mm' fits the schedule day: start from an hour before
+// opening until closing, end by an hour after closing.
+export const isWithinSchedule = (start, end) => {
+  const startMinutes = barDayMinutes(start)
+  const endMinutes = barDayMinutes(end)
+  return startMinutes >= scheduleStartMinutes() && startMinutes <= lastStartMinutes() &&
+    endMinutes > scheduleStartMinutes() && endMinutes <= scheduleEndMinutes()
+}
+
+const pad = (number) => String(number).padStart(2, '0')
+const timesBetween = (from, to, step) => {
+  const times = []
+  for (let minutes = Math.ceil(from / step) * step; minutes <= to; minutes += step) {
+    const ofDay = minutes % MINUTES_PER_DAY
+    times.push(`${pad(Math.floor(ofDay / 60))}:${pad(ofDay % 60)}`)
+  }
+  return times
+}
+
+// 'HH:mm' choices for a shift's start and end, in bar-day order
+// (09:00 … 23:45, 00:00 … 03:45 and 09:15 … 05:00 for a 10:00-04:00 bar).
+export const shiftStartTimes = (step = SNAP_MINUTES) => timesBetween(scheduleStartMinutes(), lastStartMinutes(), step)
+export const shiftEndTimes = (step = SNAP_MINUTES) =>
+  timesBetween(scheduleStartMinutes() + step, scheduleEndMinutes(), step)
+
+// Minutes from the schedule day's start of the latest start a shift may have.
+export const latestStartMinutes = () => lastStartMinutes() - scheduleStartMinutes()
 
 // The same moment in the bar's timezone. Accepts a Date, an ISO string or a timestamp.
 export const inBarTime = (date) => new TZDate(new Date(date).getTime(), bar.timezone)
@@ -118,27 +168,24 @@ export const shiftDate = (view, date, amount) => {
 export const barDay = (date) =>
   startOfDay(subMinutes(inBarTime(date), Math.max(closesMinutes() - MINUTES_PER_DAY, 0)))
 
-// Opening time of a bar day.
-export const barDayStart = (day) => atMinutes(startOfDay(inBarTime(day)), opensMinutes())
+// Start of a bar day's schedule day (an hour before opening).
+export const scheduleDayStart = (day) => atMinutes(startOfDay(inBarTime(day)), scheduleStartMinutes())
 
-// Hours from the bar day's opening time, clamped to the opening hours.
-export const hoursFromOpening = (day, date) => {
-  const hours = differenceInMinutes(date, barDayStart(day)) / 60
-  return Math.min(Math.max(hours, 0), openMinutes() / 60)
+// Hours from the schedule day's start, clamped to the schedule day.
+export const hoursFromScheduleStart = (day, date) => {
+  const hours = differenceInMinutes(date, scheduleDayStart(day)) / 60
+  return Math.min(Math.max(hours, 0), scheduleMinutes() / 60)
 }
 
-// The moment 'HH:mm' happens on a bar day. In a bar open past midnight, times
-// before opening are after midnight, i.e. on the next calendar day
+// The moment 'HH:mm' happens on a bar day. When the schedule day runs past
+// midnight, times before its start are on the next calendar day
 // (02:00 on Monday = Tuesday 02:00).
 export const timeOnBarDay = (day, time) => {
-  const minutes = toMinutes(time)
-  const nextDay = isOvernight() && minutes < opensMinutes()
-  return atMinutes(startOfDay(inBarTime(day)), nextDay ? minutes + MINUTES_PER_DAY : minutes)
+  return atMinutes(startOfDay(inBarTime(day)), barDayMinutes(time))
 }
 
-// Times always use the 24-hour clock: 18:30, or 18 when on the hour (short form).
+// Times always use the 24-hour clock with minutes: 09:00, 18:30.
 const TIME_PATTERN = 'HH:mm'
-const shortTimePattern = (date) => (date.getMinutes() ? 'HH:mm' : 'HH')
 
 // Any date in the bar's timezone and language, e.g. formatDate(day, 'EEE d.M.').
 export const formatDate = (date, pattern) => format(inBarTime(date), localPattern(pattern), withLocale())
@@ -150,20 +197,23 @@ export const weekdayNames = () => weekDays(barNow()).map((day) => formatDate(day
 export const toTimeInput = (date) => format(inBarTime(date), 'HH:mm')
 
 export const formatTime = (date) => format(inBarTime(date), TIME_PATTERN, withLocale())
-export const formatShortTime = (date) => {
-  const local = inBarTime(date)
-  return format(local, shortTimePattern(local), withLocale())
-}
 export const formatDateTime = (date) => format(inBarTime(date), `d.M. ${TIME_PATTERN}`, withLocale())
 export const formatDayHeader = (date) => formatDate(date, 'EEE d.M.')
 
-// Labels for the hour rows of the week view: one per hour from opening.
-export const openingHourLabels = () => {
+// Labels for the hour rows of the week view: one per hour of the schedule day.
+export const scheduleHourLabels = () => {
   const day = startOfDay(barNow())
-  return Array.from({ length: Math.ceil(openMinutes() / 60) }, (_, i) =>
-    format(atMinutes(day, (opensMinutes() + i * 60) % MINUTES_PER_DAY), TIME_PATTERN, withLocale())
+  return Array.from({ length: Math.ceil(scheduleMinutes() / 60) }, (_, i) =>
+    format(atMinutes(day, (scheduleStartMinutes() + i * 60) % MINUTES_PER_DAY), TIME_PATTERN, withLocale())
   )
 }
+
+// Where the bar is open within the schedule day, in hours from its start, so
+// the week view can shade the hour before opening and after closing.
+export const openHoursInSchedule = () => ({
+  from: (opensMinutes() - scheduleStartMinutes()) / 60,
+  to: (closesMinutes() - scheduleStartMinutes()) / 60
+})
 
 export const formatRangeLabel = (view, date) => {
   if (view === 'month') return format(date, 'MMMM yyyy', withLocale())
@@ -180,21 +230,21 @@ export const snapMinutes = (minutes) => Math.round(minutes / SNAP_MINUTES) * SNA
 
 // New { start, end } for a shift being dragged. 'move' shifts it by days and
 // minutes keeping its length; 'resize' moves only the end. The result always
-// stays inside the given days and the bar's opening hours.
+// stays inside the given days and the schedule day, and starts before closing.
 export const adjustShift = (shift, { mode, dayDelta = 0, minutesDelta, days }) => {
   const day = barDay(shift.start)
-  const startMin = hoursFromOpening(day, shift.start) * 60
-  const endMin = hoursFromOpening(day, shift.end) * 60
+  const startMin = hoursFromScheduleStart(day, shift.start) * 60
+  const endMin = hoursFromScheduleStart(day, shift.end) * 60
 
   if (mode === 'resize') {
-    const newEnd = clamp(endMin + minutesDelta, startMin + MIN_SHIFT_MINUTES, openMinutes())
-    return { start: shift.start, end: addMinutes(barDayStart(day), newEnd) }
+    const newEnd = clamp(endMin + minutesDelta, startMin + MIN_SHIFT_MINUTES, scheduleMinutes())
+    return { start: shift.start, end: addMinutes(scheduleDayStart(day), newEnd) }
   }
 
   const index = days.findIndex((d) => isSameDay(d, day))
   const targetDay = days[clamp(index + dayDelta, 0, days.length - 1)]
   const duration = endMin - startMin
-  const newStart = clamp(startMin + minutesDelta, 0, openMinutes() - duration)
-  const base = barDayStart(targetDay)
+  const newStart = clamp(startMin + minutesDelta, 0, Math.min(scheduleMinutes() - duration, latestStartMinutes()))
+  const base = scheduleDayStart(targetDay)
   return { start: addMinutes(base, newStart), end: addMinutes(base, newStart + duration) }
 }

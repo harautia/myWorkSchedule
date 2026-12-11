@@ -32,7 +32,7 @@ const renderMonth = (shifts, onSelectDay = () => {}) =>
 test('renders a 6-week grid with shift chips', () => {
   renderMonth(shiftsOn(10, 1))
   expect(screen.getAllByTestId('month-day')).toHaveLength(42)
-  expect(screen.getByText('Anna 10–16')).toBeInTheDocument()
+  expect(screen.getByText('Anna 10:00–16:00')).toBeInTheDocument()
 })
 
 test('collapses extra shifts into "+N more"', () => {

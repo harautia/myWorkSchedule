@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import TimeSelect from './TimeSelect'
 import { roleLabel } from '../i18n/labels'
-import { barDay, formatDate, SNAP_MINUTES, timeOnBarDay, toTimeInput } from '../utils/dates'
+import { barDay, formatDate, isWithinSchedule, shiftEndTimes, shiftStartTimes, timeOnBarDay, toTimeInput } from '../utils/dates'
 import { errorMessage } from '../utils/forms'
 
 // Touch screens: shifts can't be dragged there, so tapping one opens this
@@ -33,6 +34,9 @@ const EditShiftForm = ({ shift, employees, onSave, onDelete, onCancel }) => {
 
   const handleSubmit = (event) => {
     event.preventDefault()
+    if (!isWithinSchedule(form.start, form.end)) {
+      return setError(t('shiftForm.outsideHours', { from: shiftStartTimes()[0], to: shiftEndTimes().at(-1) }))
+    }
     const start = timeOnBarDay(day, form.start)
     const end = timeOnBarDay(day, form.end)
     if (end <= start) {
@@ -57,11 +61,11 @@ const EditShiftForm = ({ shift, employees, onSave, onDelete, onCancel }) => {
         </label>
         <label className="form-field">
           {t('shiftForm.start')}
-          <input type="time" value={form.start} onChange={set('start')} step={SNAP_MINUTES * 60} required />
+          <TimeSelect value={form.start} onChange={set('start')} times={shiftStartTimes()} required />
         </label>
         <label className="form-field">
           {t('shiftForm.end')}
-          <input type="time" value={form.end} onChange={set('end')} step={SNAP_MINUTES * 60} required />
+          <TimeSelect value={form.end} onChange={set('end')} times={shiftEndTimes()} required />
         </label>
       </div>
       {error && <p className="form-error" role="alert">{error}</p>}

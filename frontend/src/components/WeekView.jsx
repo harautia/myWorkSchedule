@@ -2,10 +2,11 @@ import ShiftBlock from './ShiftBlock'
 import useShiftDrag from '../hooks/useShiftDrag'
 import {
   formatDayHeader,
-  hoursFromOpening,
+  hoursFromScheduleStart,
   isSameDay,
-  openingHourLabels,
-  openMinutes,
+  latestStartMinutes,
+  openHoursInSchedule,
+  scheduleHourLabels,
   SNAP_MINUTES
 } from '../utils/dates'
 import { dayKey, employeeOrder, layoutLanes, shiftsOnDay } from '../utils/lanes'
@@ -37,17 +38,17 @@ const WeekView = ({
   const displayedShifts = withPreview(shifts)
 
   // A click on an empty spot of a day: the start of the clicked 15 min slot,
-  // in minutes from opening. Clicks on shifts (also the end of a drag) are ignored.
+  // in minutes from the schedule day's start (an hour before opening). Clicks on shifts (also the end of a drag) are ignored.
   const handleColumnClick = (event, day) => {
     if (event.target.closest('.shift-block')) return
     const rect = event.currentTarget.getBoundingClientRect()
     const minutes = Math.floor(((event.clientY - rect.top) / HOUR_HEIGHT) * 60 / SNAP_MINUTES) * SNAP_MINUTES
-    onCreateAt(day, Math.min(Math.max(minutes, 0), openMinutes() - SNAP_MINUTES))
+    onCreateAt(day, Math.min(Math.max(minutes, 0), latestStartMinutes()))
   }
 
   return (
     <div className="week-scroll">
-      <div className="week-grid" style={{ '--hour-height': `${HOUR_HEIGHT}px`, '--days': days.length }}>
+      <div className="week-grid" style={{ '--hour-height': `${HOUR_HEIGHT}px`, '--days': days.length, '--open-from': openHoursInSchedule().from, '--open-to': openHoursInSchedule().to }}>
         <div className="week-corner" />
         {days.map((day) => (
           <div
@@ -59,8 +60,8 @@ const WeekView = ({
         ))}
 
         <div className="week-gutter">
-          {/* One row per hour from the bar's opening time */}
-          {openingHourLabels().map((label, i) => (
+          {/* One row per hour of the schedule day, from an hour before opening */}
+          {scheduleHourLabels().map((label, i) => (
             <div key={i} className="week-hour-label">
               {label}
             </div>
@@ -77,8 +78,8 @@ const WeekView = ({
               onClick={onCreateAt && ((event) => handleColumnClick(event, day))}
             >
               {layoutLanes(dayShifts, order).map(({ shift, lane, lanes }) => {
-                const top = hoursFromOpening(day, shift.start)
-                const bottom = hoursFromOpening(day, shift.end)
+                const top = hoursFromScheduleStart(day, shift.start)
+                const bottom = hoursFromScheduleStart(day, shift.end)
                 return (
                   <ShiftBlock
                     key={shift.id}

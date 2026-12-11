@@ -6,6 +6,27 @@ breaking changes, which are always described under **Upgrading**.
 
 ## [Unreleased]
 
+## [0.3.0] – 2026-12-11
+
+Shifts can start an hour before opening and end an hour after closing, and time fields
+are 15-minute lists that work in every browser. No database changes: upgrade by pulling
+the new image.
+
+### Changed
+- **Shifts can start an hour before opening and end an hour after closing**, for
+  setting up and closing down. The week view shows these hours, lightly shaded. A
+  shift still starts before closing time.
+- Time fields are lists in 15-minute steps instead of the browser's time picker, which
+  didn't work in Opera. In the shift forms the lists only offer the allowed times, in
+  bar-day order (evening first, then after midnight).
+- A shift outside the allowed hours gets its own error message instead of "The shift
+  must end after it starts".
+
+### Fixed
+- Select fields are the same size in every browser (Opera drew them smaller).
+- Bar settings no longer show "Time there now" under the timezone.
+- The calendar shows times with minutes, such as 09:00–17:00, instead of 09–17.
+
 ## [0.2.0] – 2026-11-13
 
 Organizations, sign-up, billing for the hosted service, data export and scheduled

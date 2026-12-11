@@ -133,7 +133,8 @@
     "chooseDaysHint": "Click days in the calendar to choose them.",
     "afterMidnightHint": "Times after midnight belong to the evening before: a Friday shift 20:00–02:00 ends at 02:00 on Saturday.",
     "chooseDay": "Choose at least one bar day",
-    "endAfterStart": "The shift must end after it starts (the bar day runs from opening to closing)",
+    "endAfterStart": "The shift must end after it starts",
+    "outsideHours": "The shift must start between {{from}} and closing time and end by {{to}}",
     "add_one": "Add shift",
     "add_other": "Add {{count}} shifts",
     "employeeOption": "{{name}} ({{role}})"

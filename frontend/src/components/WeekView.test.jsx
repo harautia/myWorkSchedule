@@ -23,14 +23,14 @@ test('renders shifts in the column of the day they start', () => {
   expect(columns).toHaveLength(7)
   expect(within(columns[0]).getByText('Anna')).toBeInTheDocument()
   expect(within(columns[2]).getByText('Mikko')).toBeInTheDocument()
-  expect(within(columns[2]).getByText('18–02')).toBeInTheDocument()
+  expect(within(columns[2]).getByText('18:00–02:00')).toBeInTheDocument()
   expect(within(columns[3]).queryByText('Mikko')).not.toBeInTheDocument()
 })
 
 test('positions an overnight shift as one continuous block', () => {
   render(<WeekView days={days} shifts={shifts} employeesById={employeesById} today={days[0]} />)
   const block = screen.getByText('Mikko').closest('.shift-block')
-  expect(block.style.top).toBe('320px') // 8h after 10:00 × 40px
+  expect(block.style.top).toBe('360px') // 9h after 09:00 (an hour before opening) × 40px
   expect(block.style.height).toBe('320px') // 8h long
 })
 

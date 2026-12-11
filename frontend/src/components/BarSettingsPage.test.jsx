@@ -19,8 +19,7 @@ test('shows the current settings and saves the changes', async () => {
 
   expect(screen.getByLabelText('Timezone')).toHaveValue('Europe/Helsinki')
   await userEvent.selectOptions(screen.getByLabelText('Language'), 'Suomi')
-  await userEvent.clear(screen.getByLabelText('Opens'))
-  await userEvent.type(screen.getByLabelText('Opens'), '16:00')
+  await userEvent.selectOptions(screen.getByLabelText('Opens'), '16:00')
   await userEvent.click(screen.getByRole('button', { name: 'Save settings' }))
 
   expect(barService.updateBar).toHaveBeenCalledWith({
@@ -46,7 +45,7 @@ test('the timezone is chosen from a list of all timezones', async () => {
   const timezone = screen.getByLabelText('Timezone')
   expect(timezone.querySelectorAll('option').length).toBeGreaterThan(300)
   await userEvent.selectOptions(timezone, 'America/New_York')
-  expect(screen.getByText(/^Time there now: \d\d:\d\d$/)).toBeInTheDocument()
+  expect(screen.queryByText(/Time there now/)).not.toBeInTheDocument()
   await userEvent.click(screen.getByRole('button', { name: 'Save settings' }))
 
   expect(barService.updateBar).toHaveBeenCalledWith(expect.objectContaining({ timezone: 'America/New_York' }))

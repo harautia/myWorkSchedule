@@ -21,6 +21,7 @@ import {
   formatTime,
   isSameDay,
   monthGrid,
+  openHoursInSchedule,
   shiftDate,
   visibleRange,
   weekDays,
@@ -189,7 +190,7 @@ const SchedulePage = ({ canEdit, employeeId }) => {
 
   // "Add shift": today if it's on screen, otherwise the first shown day.
   const openNewShift = () =>
-    openNewShiftAt(weekViewDays.find((d) => isSameDay(d, today)) ?? weekViewDays[0], 0)
+    openNewShiftAt(weekViewDays.find((d) => isSameDay(d, today)) ?? weekViewDays[0], openHoursInSchedule().from * 60)
 
   const handleOrderChange = (day, order) => {
     const key = dayKey(day)

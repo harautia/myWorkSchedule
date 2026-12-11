@@ -3,14 +3,16 @@ import { dayKey } from './lanes'
 import {
   adjustShift,
   barDay,
-  barDayStart,
-  formatShortTime,
+  scheduleDayStart,
+  shiftEndTimes,
+  shiftStartTimes,
+  isWithinSchedule,
   formatTime,
   fromDayKey,
-  openingHourLabels,
-  openMinutes,
+  scheduleHourLabels,
+  scheduleMinutes,
   setBarSettings,
-  hoursFromOpening,
+  hoursFromScheduleStart,
   monthGrid,
   snapMinutes,
   timeOnBarDay,
@@ -43,15 +45,15 @@ describe('barDay', () => {
   })
 })
 
-describe('hoursFromOpening', () => {
+describe('hoursFromScheduleStart', () => {
   const day = new Date(2026, 8, 24)
-  test('measures from 10:00 and continues past midnight', () => {
-    expect(hoursFromOpening(day, at(24, 16))).toBe(6)
-    expect(hoursFromOpening(day, at(25, 2))).toBe(16)
+  test('measures from 09:00, an hour before opening, and continues past midnight', () => {
+    expect(hoursFromScheduleStart(day, at(24, 16))).toBe(7)
+    expect(hoursFromScheduleStart(day, at(25, 2))).toBe(17)
   })
-  test('clamps to opening hours', () => {
-    expect(hoursFromOpening(day, at(24, 8))).toBe(0)
-    expect(hoursFromOpening(day, at(25, 6))).toBe(18)
+  test('clamps to the schedule day, an hour either side of the opening hours', () => {
+    expect(hoursFromScheduleStart(day, at(24, 8))).toBe(0)
+    expect(hoursFromScheduleStart(day, at(25, 6))).toBe(20)
   })
 })
 
@@ -72,19 +74,25 @@ describe('adjustShift', () => {
     expect(result).toEqual({ start: new Date(2026, 8, 24, 17, 30), end: new Date(2026, 8, 25, 1, 30) })
   })
 
-  test('keeps a moved shift inside opening hours and the week', () => {
+  test('keeps a moved shift inside the schedule day and the week', () => {
+    // Up to an hour after closing (05:00) and from an hour before opening (09:00).
     const late = adjustShift(shift, { mode: 'move', dayDelta: 10, minutesDelta: 600, days })
-    expect(late).toEqual({ start: at(27, 20), end: at(28, 4) })
+    expect(late).toEqual({ start: at(27, 21), end: at(28, 5) })
     const early = adjustShift(shift, { mode: 'move', dayDelta: 0, minutesDelta: -600, days })
-    expect(early).toEqual({ start: at(23, 10), end: at(23, 18) })
+    expect(early).toEqual({ start: at(23, 9), end: at(23, 17) })
   })
 
-  test('resize changes only the end, with a 30 min minimum and closing time maximum', () => {
+  test('a moved short shift still starts before closing', () => {
+    const short = { start: at(23, 20), end: at(23, 21) }
+    expect(adjustShift(short, { mode: 'move', minutesDelta: 600, days }).start).toEqual(new Date(2026, 8, 24, 3, 45))
+  })
+
+  test('resize changes only the end, with a 30 min minimum and an hour after closing as maximum', () => {
     expect(adjustShift(shift, { mode: 'resize', minutesDelta: 120, days }))
       .toEqual({ start: shift.start, end: at(24, 2) })
     expect(adjustShift(shift, { mode: 'resize', minutesDelta: -1000, days }).end)
       .toEqual(new Date(2026, 8, 23, 16, 30))
-    expect(adjustShift(shift, { mode: 'resize', minutesDelta: 1000, days }).end).toEqual(at(24, 4))
+    expect(adjustShift(shift, { mode: 'resize', minutesDelta: 1000, days }).end).toEqual(at(24, 5))
   })
 })
 
@@ -118,12 +126,45 @@ describe('bar settings', () => {
     setBarSettings({ ...HELSINKI, opensAt: '16:00', closesAt: '02:30' })
     const friday = fromDayKey('2026-09-25')
 
-    expect(openMinutes()).toBe(630)
-    expect(barDayStart(friday)).toEqual(new Date(2026, 8, 25, 16))
+    expect(scheduleMinutes()).toBe(750) // 15:00-03:30, an hour either side
+    expect(scheduleDayStart(friday)).toEqual(new Date(2026, 8, 25, 15))
     // 02:00 on Saturday is still Friday's bar day; 03:00 is Saturday's.
     expect(dayKey(barDay(new Date(2026, 8, 26, 2)))).toBe('2026-09-25')
     expect(dayKey(barDay(new Date(2026, 8, 26, 3)))).toBe('2026-09-26')
-    expect(openingHourLabels()).toEqual(['16:00', '17:00', '18:00', '19:00', '20:00', '21:00', '22:00', '23:00', '00:00', '01:00', '02:00'])
+    expect(scheduleHourLabels()).toEqual(['15:00', '16:00', '17:00', '18:00', '19:00', '20:00', '21:00', '22:00', '23:00', '00:00', '01:00', '02:00', '03:00'])
+  })
+
+  test('shifts may start an hour before opening and end an hour after closing', () => {
+    setBarSettings({ ...HELSINKI, opensAt: '16:00', closesAt: '02:30' })
+    const starts = shiftStartTimes()
+    const ends = shiftEndTimes()
+
+    // In bar-day order: the evening first, then after midnight. A shift starts
+    // before closing, so it stays on the bar day it starts on.
+    expect(starts[0]).toBe('15:00')
+    expect(starts.at(-1)).toBe('02:15')
+    expect(starts.indexOf('00:00')).toBeGreaterThan(starts.indexOf('23:45'))
+    expect(starts).not.toContain('14:45')
+    expect(ends[0]).toBe('15:15')
+    expect(ends.at(-1)).toBe('03:30')
+
+    expect(isWithinSchedule('15:00', '16:00')).toBe(true) // setting up
+    expect(isWithinSchedule('20:00', '03:30')).toBe(true) // closing down
+    expect(isWithinSchedule('14:45', '20:00')).toBe(false)
+    expect(isWithinSchedule('20:00', '03:45')).toBe(false)
+    expect(isWithinSchedule('02:45', '03:30')).toBe(false) // starts after closing
+
+    setBarSettings({ ...HELSINKI, opensAt: '08:00', closesAt: '22:00' })
+    expect(isWithinSchedule('07:00', '23:00')).toBe(true)
+    expect(isWithinSchedule('06:45', '12:00')).toBe(false)
+    expect(isWithinSchedule('12:00', '23:15')).toBe(false)
+  })
+
+  test('the hour after closing may run past midnight', () => {
+    setBarSettings({ ...HELSINKI, opensAt: '12:00', closesAt: '23:30' })
+    expect(shiftEndTimes().at(-1)).toBe('00:30')
+    expect(timeOnBarDay(fromDayKey('2026-09-25'), '00:30')).toEqual(new Date(2026, 8, 26, 0, 30))
+    expect(isWithinSchedule('18:00', '00:30')).toBe(true)
   })
 
   test('a bar that closes before midnight has no after-midnight times', () => {
@@ -137,13 +178,12 @@ describe('bar settings', () => {
   test('times use the 24-hour clock', () => {
     setBarSettings(HELSINKI)
     expect(formatTime(new Date(2026, 8, 25, 18, 30))).toBe('18:30')
-    expect(formatShortTime(new Date(2026, 8, 25, 18))).toBe('18')
-    expect(formatShortTime(new Date(2026, 8, 25, 18, 30))).toBe('18:30')
-    expect(openingHourLabels()[0]).toBe('10:00')
+    expect(formatTime(new Date(2026, 8, 25, 9))).toBe('09:00')
+    expect(scheduleHourLabels()[0]).toBe('09:00')
   })
 
-  test('the opening time is right on the day the clocks change', () => {
+  test('the schedule day starts right on the day the clocks change', () => {
     // Summer time ends in Finland on Sunday 25 October 2026 at 04:00.
-    expect(barDayStart(fromDayKey('2026-10-25'))).toEqual(new Date(2026, 9, 25, 10))
+    expect(scheduleDayStart(fromDayKey('2026-10-25'))).toEqual(new Date(2026, 9, 25, 9))
   })
 })

@@ -165,8 +165,7 @@ describe('on a phone', () => {
     expect(container.querySelector('.is-draggable, .shift-resize, .shift-delete')).toBeNull()
 
     const form = screen.getByRole('form', { name: 'Edit shift' })
-    await userEvent.clear(within(form).getByLabelText('Start'))
-    await userEvent.type(within(form).getByLabelText('Start'), '19:00')
+    await userEvent.selectOptions(within(form).getByLabelText('Start'), '19:00')
     await userEvent.click(within(form).getByRole('button', { name: 'Save' }))
 
     expect(shiftService.updateShift).toHaveBeenCalledWith(7, expect.objectContaining({ employeeId: 2 }))

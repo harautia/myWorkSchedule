@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import TimeSelect from './TimeSelect'
 import NewPasswordFields from './NewPasswordFields'
 import TimezoneSelect from './TimezoneSelect'
 import TurnstileWidget from './TurnstileWidget'
@@ -88,11 +89,11 @@ const SignupPage = ({ turnstileSiteKey, onSignup, onCancel }) => {
           <div className="form-grid">
             <label className="form-field">
               {t('barSettings.opens')}
-              <input type="time" value={bar.opensAt} onChange={setBarField('opensAt')} required />
+              <TimeSelect value={bar.opensAt} onChange={setBarField('opensAt')} required />
             </label>
             <label className="form-field">
               {t('barSettings.closes')}
-              <input type="time" value={bar.closesAt} onChange={setBarField('closesAt')} required />
+              <TimeSelect value={bar.closesAt} onChange={setBarField('closesAt')} required />
             </label>
           </div>
           <label className="form-field">

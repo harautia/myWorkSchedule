@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next'
 import { roleLabel } from '../i18n/labels'
-import { formatShortTime, formatTime } from '../utils/dates'
+import { formatTime } from '../utils/dates'
 
 // onSelect (touch screens): tapping the shift opens it for editing.
 const ShiftBlock = ({ shift, employee, style, dragging, onDragStart, onDelete, onSelect }) => {
@@ -24,7 +24,7 @@ const ShiftBlock = ({ shift, employee, style, dragging, onDragStart, onDelete, o
       onKeyDown={onSelect && handleKeyDown}
     >
       <strong>{employee.name}</strong>
-      <span className="shift-meta">{formatShortTime(shift.start)}–{formatShortTime(shift.end)}</span>
+      <span className="shift-meta">{formatTime(shift.start)}–{formatTime(shift.end)}</span>
       {onDelete && (
         <button
           type="button"

@@ -19,7 +19,7 @@ beforeEach(() => {
 })
 
 const renderForm = (props) =>
-  render(<NewShiftForm employees={employees} day={friday} startMinutes={600} onSave={vi.fn()} onCancel={vi.fn()} {...props} />)
+  render(<NewShiftForm employees={employees} day={friday} startMinutes={660} onSave={vi.fn()} onCancel={vi.fn()} {...props} />)
 
 const dayButton = (name) => screen.getByRole('button', { name: new RegExp(`^${name}`) })
 
@@ -39,8 +39,7 @@ test('adds the same shift on every chosen day in one go', async () => {
   await userEvent.selectOptions(screen.getByLabelText('Employee'), 'Mikko (waiter)')
   await userEvent.click(dayButton('Wednesday 23.9.2026'))
   await userEvent.click(dayButton('Saturday 26.9.2026'))
-  await userEvent.clear(screen.getByLabelText('End'))
-  await userEvent.type(screen.getByLabelText('End'), '02:00')
+  await userEvent.selectOptions(screen.getByLabelText('End'), '02:00')
   await userEvent.click(screen.getByRole('button', { name: 'Add 3 shifts' }))
 
   expect(onSave).toHaveBeenCalledWith([
@@ -73,11 +72,10 @@ test('days can be chosen from another month', async () => {
 
 test('a shift ending before it starts is refused', async () => {
   const onSave = vi.fn()
-  renderForm({ onSave, startMinutes: 480 }) // 18:00
+  renderForm({ onSave, startMinutes: 540 }) // 18:00, 9 h after 09:00
 
   await userEvent.selectOptions(screen.getByLabelText('Employee'), 'Anna (manager)')
-  await userEvent.clear(screen.getByLabelText('End'))
-  await userEvent.type(screen.getByLabelText('End'), '12:00')
+  await userEvent.selectOptions(screen.getByLabelText('End'), '12:00')
   await userEvent.click(screen.getByRole('button', { name: 'Add shift' }))
 
   expect(onSave).not.toHaveBeenCalled()

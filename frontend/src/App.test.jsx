@@ -134,9 +134,9 @@ test('the bar\'s settings are applied, and a manager can change them', async () 
   authService.getCurrentUser.mockResolvedValue(users.anna)
   const { container } = render(<App />)
 
-  // The week view starts at the bar's opening time, in its accent colour.
+  // The week view starts an hour before the bar's opening time, in its accent colour.
   expect(await screen.findByRole('button', { name: 'Schedule' })).toBeInTheDocument()
-  expect(container.querySelector('.week-hour-label')).toHaveTextContent('16:00')
+  expect(container.querySelector('.week-hour-label')).toHaveTextContent('15:00')
   expect(document.documentElement.style.getPropertyValue('--accent')).toBe('#0ca678')
 
   await userEvent.click(screen.getByRole('button', { name: 'Bar settings' }))
@@ -149,7 +149,7 @@ test('the bar\'s settings are applied, and a manager can change them', async () 
   expect(await screen.findByRole('heading', { name: 'Imaginary Bar & Grill Work Schedule' })).toBeInTheDocument()
 
   await userEvent.click(screen.getByRole('button', { name: 'Schedule' }))
-  expect(container.querySelector('.week-hour-label')).toHaveTextContent('16:00')
+  expect(container.querySelector('.week-hour-label')).toHaveTextContent('15:00')
 })
 
 test('employees don\'t get the bar settings page', async () => {

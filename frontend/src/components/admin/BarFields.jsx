@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next'
 import TimezoneSelect from '../TimezoneSelect'
+import TimeSelect from '../TimeSelect'
 import { LANGUAGES } from '../../utils/forms'
 
 // Controlled inputs for a bar's settings. value = { name, timezone, opensAt,
@@ -13,14 +14,14 @@ const BarFields = ({ value, onChange }) => {
         {t('barSettings.name')}
         <input value={value.name} onChange={set('name')} maxLength={100} required />
       </label>
-      <TimezoneSelect value={value.timezone} onChange={(timezone) => onChange({ ...value, timezone })} />
+      <TimezoneSelect value={value.timezone} onChange={(timezone) => onChange({ ...value, timezone })} showTimeNow={false} />
       <label className="form-field">
         {t('barSettings.opens')}
-        <input type="time" value={value.opensAt} onChange={set('opensAt')} required />
+        <TimeSelect value={value.opensAt} onChange={set('opensAt')} required />
       </label>
       <label className="form-field">
         {t('barSettings.closes')}
-        <input type="time" value={value.closesAt} onChange={set('closesAt')} required />
+        <TimeSelect value={value.closesAt} onChange={set('closesAt')} required />
       </label>
       <label className="form-field">
         {t('barSettings.language')}
