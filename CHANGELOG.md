@@ -6,6 +6,13 @@ breaking changes, which are always described under **Upgrading**.
 
 ## [Unreleased]
 
+### Changed
+- Dependency updates: i18next 27 with react-i18next 18, and ESLint 10 in the frontend.
+  `cross-env` is now a development dependency, so it is no longer in the Docker image.
+
+### Security
+- `cross-spawn` updated to 7.1.2 (critical advisories, Windows only).
+
 ## [0.3.0] – 2026-12-11
 
 Shifts can start an hour before opening and end an hour after closing, and time fields
