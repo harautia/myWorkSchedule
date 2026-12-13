@@ -10,6 +10,14 @@ breaking changes, which are always described under **Upgrading**.
 - Dependency updates: i18next 27 with react-i18next 18, and ESLint 10 in the frontend.
   `cross-env` is now a development dependency, so it is no longer in the Docker image.
 
+### Fixed
+- The API answers all errors as JSON. A request without a body gets `400` instead of
+  `500`, and malformed JSON or an unexpected error no longer returns an HTML page.
+
+### Documentation
+- New [API reference](docs/API-definitions.md) with every endpoint, replacing the table in
+  the README.
+
 ### Security
 - `cross-spawn` updated to 7.1.2 (critical advisories, Windows only).
 

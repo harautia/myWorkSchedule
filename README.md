@@ -174,77 +174,12 @@ Log in with one of the seeded development accounts (password `secret` for all of
 - `utils/tenant.js` sets `request.barId` from the logged-in user. Every model function takes
   `barId` first and filters by it. A bar id is never taken from the URL or body.
 - Opening hours and timezone are stored per bar (`GET /api/bar`).
-- Deleting a bar (admin) permanently deletes all its data: employees, shifts, day orders, and every
-  manager's and employee's login account that doesn't belong to another bar too. The organization is
-  deleted with its last bar.
-  This is the current solution; details such as keeping an export or a grace period are still to be decided.
+- Deleting a bar (by its owner or an admin) happens 30 days later and can be undone until then. An
+  admin can also delete it at once. The owner can export the bar's data first, as JSON or CSV.
+- The deletion is permanent and covers all the bar's data: employees, shifts, day orders, and every
+  login account that doesn't belong to another bar too. The organization is deleted with its last bar.
 
 ### API
 
-| Method | Path | Who | Notes |
-| --- | --- | --- | --- |
-| GET | `/api/health` | anyone | `{ status, version }`; 503 when the database can't be reached |
-| GET | `/api/app-info` | anyone | version, deployment mode and the `APP_*` operator settings for the footer |
-| POST | `/api/login` | anyone | `{ login, password }` (login = email or username; `username` also accepted), returns the user and sets the session cookie |
-| POST | `/api/logout` | anyone | |
-| GET | `/api/me` | logged in | `{ id, username, email, name, groups, role, barId, barName, organizationId, employeeId, emailVerified }` |
-| POST | `/api/signup` | public, when `ALLOW_SIGNUP` | `{ name, email, password, barName, country, timezone, opensAt, closesAt, locale?, captchaToken? }`: creates the organization, bar and owner, and logs in |
-| POST | `/api/verify-email` | public | `{ token }` from the welcome email |
-| POST | `/api/verify-email/resend` | logged in | sends a new verification link |
-| GET | `/api/bar/onboarding` | manager | `{ invite, plan, lock, dismissed }`: the new bar's checklist |
-| POST | `/api/bar/onboarding/dismiss` | manager | hides the checklist |
-| GET | `/api/bar/export` | owner | `?format=json` (everything) or `csv` (shifts) as a download |
-| POST | `/api/bar/deletion` | owner | `{ confirmName }`: deletes the bar in 30 days |
-| DELETE | `/api/bar/deletion` | owner | undoes a scheduled deletion |
-| POST | `/api/employees/:id/anonymise` | manager | erases an employee's account and name; shifts stay |
-| DELETE | `/api/admin/bars/:barId` | admin | schedules deletion in 30 days; `?now=true` deletes at once |
-| DELETE | `/api/admin/bars/:barId/deletion` | admin | undoes a scheduled deletion |
-| GET | `/api/admin/people?email=` | admin | finds a person (GDPR requests) |
-| GET | `/api/admin/people/:personId/export` | admin | everything about the person, as a download |
-| POST | `/api/admin/people/:personId/erase` | admin | erases the person; their shifts stay, anonymised |
-| GET | `/api/billing` | owner, hosted only | the subscription: status, trial end, period, dates of read-only, lock and deletion |
-| POST | `/api/billing/checkout` | owner, hosted only | `{ interval: 'month' \| 'year' }` → `{ url }` of Stripe Checkout |
-| POST | `/api/billing/portal` | owner, hosted only | `{ url }` of Stripe's customer portal |
-| POST | `/api/stripe/webhook` | Stripe (signed) | subscription and invoice events |
-| GET | `/api/admin/organizations` | admin | `?search=&status=`: organizations with bars, subscription, active users, last activity |
-| POST | `/api/admin/bars/:barId/support` | admin | `{ reason }`: opens the bar read-only in support mode (1 hour) |
-| DELETE | `/api/admin/support` | admin | leaves support mode |
-| GET | `/api/admin/bars/:barId/audit` | admin | the bar's audit log |
-
-Bar routes answer **402** when the bar's subscription on the hosted service doesn't allow the
-request (read-only, locked, or not started), with `subscriptionStatus` in the body. See
-`docs/hosted-service.md` for running the hosted service.
-| GET | `/api/invites/:token` | anyone | `{ name, email, barName, locale }` of a valid invitation |
-| POST | `/api/invites/:token/accept` | anyone | `{ password }`; creates the account, logs in |
-| POST | `/api/password-reset` | anyone | `{ email }`; emails a reset link if the account exists (always 202) |
-| POST | `/api/password-reset/confirm` | anyone | `{ token, password }`; sets the password, ends old sessions |
-| GET | `/api/admin/bars` | admin | all bars with employee and user counts |
-| POST | `/api/admin/bars` | admin | `{ bar: { name, timezone, opensAt, closesAt }, manager: { username, name, password } }` |
-| GET | `/api/admin/bars/:barId` | admin | `{ bar, users }`: every account in the bar with groups and linked employee |
-| PUT | `/api/admin/bars/:barId` | admin | `{ name, timezone, opensAt, closesAt }` |
-| POST | `/api/admin/bars/:barId/managers` | admin | `{ username, name, password }`; also adds them to the schedule as a manager |
-| PUT | `/api/admin/bars/:barId/managers/:userId` | admin | `{ name?, password? }`; a new name also renames them on the schedule, a new password ends old sessions |
-| DELETE | `/api/admin/bars/:barId/managers/:userId` | admin | deletes the account (their schedule entry and shifts stay); refused for the bar's last manager |
-| GET | `/api/bar` | manager, employee | name, timezone, opensAt, closesAt, locale, accentColor |
-| PUT | `/api/bar` | manager | the same fields; changes the manager's own bar (locale and accentColor optional) |
-| GET | `/api/employees` | manager, employee | legend order |
-| GET | `/api/employees/details` | manager | employees with their login account, open invitation and shift count |
-| POST | `/api/employees` | manager | `{ name, email }`: adds a waiter and invites them (`inviteSent: { email, sent, url? }`); or `{ name, username, password, email? }` to create the login directly |
-| POST | `/api/employees/:id/invite` | manager | `{ email? }`; (re)invites an employee without a login |
-| PUT | `/api/employees/:id` | manager | `{ name?, email?, password? }`; renames on the schedule and the account, a new password ends old sessions; not for managers |
-| DELETE | `/api/employees/:id` | manager | deletes the login account, the employee and all their shifts; not for managers |
-| GET | `/api/shifts?from=ISO&to=ISO` | manager, employee | shifts starting in [from, to); managers get live shifts, employees the locked version |
-| GET | `/api/shifts/mine?from=ISO&to=ISO` | manager, employee | the same, but only the logged-in user's own shifts |
-| POST | `/api/shifts` | manager | `{ employeeId, start, end }` |
-| POST | `/api/shifts/batch` | manager | `{ shifts: [{ employeeId, start, end }, ...] }` (1–62); all or nothing |
-| PUT | `/api/shifts/:id` | manager | any of `employeeId`, `start`, `end` |
-| DELETE | `/api/shifts/:id` | manager | |
-| GET | `/api/day-orders` | manager, employee | `{ 'yyyy-MM-dd': [employeeId, ...] }`, optional `from`/`to` dates; employees get the locked version |
-| PUT | `/api/day-orders/:day` | manager | `{ order: [employeeId, ...] }` |
-| GET | `/api/schedule-weeks?from=yyyy-MM-dd&to=yyyy-MM-dd` | manager, employee | `{ monday: { status, lockedAt, lockedBy, published } }` for weeks overlapping the range |
-| POST | `/api/schedule-weeks/:monday/lock` | manager | publishes the week's shifts and day orders to employees and stops changes |
-| POST | `/api/schedule-weeks/:monday/unlock` | manager | allows changes again; employees keep the last locked version |
-
-Changing a shift or day order in a locked week answers 409 (also moving a shift into or out of one).
-The week of a shift is the Monday of its bar day in the bar's timezone (before `closes_at` counts as the
-previous day), see `backend/utils/weeks.js`. Removing an employee also removes their shifts from locked weeks.
+See the [API reference](docs/API-definitions.md) for every endpoint, its access rules and its
+request and response formats.

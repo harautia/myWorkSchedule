@@ -94,6 +94,13 @@ const requireGroup = (...groups) => (request, response, next) => {
   next()
 }
 
+// Express leaves request.body undefined when a request has no JSON body. An
+// empty object lets the routes answer 400 for missing fields as usual.
+const defaultBody = (request, response, next) => {
+  request.body ??= {}
+  next()
+}
+
 // Fields never written to the log.
 const SECRET_FIELDS = ['password', 'token', 'captchaToken']
 
@@ -116,14 +123,24 @@ const unknownEndpoint = (request, response) => {
   response.status(404).send({ error: 'unknown endpoint' })
 }
 
+// Answers every error as JSON. Errors that Express or its body parser raise
+// about the request itself carry a 4xx status; anything else is a bug or an
+// outage, so its details go to the log only.
 const errorHandler = (error, request, response, next) => {
-  logger.error(error.message)
+  if (response.headersSent) return next(error)
 
-  if (error.name === 'ValidationError') {
-    return response.status(400).json({ error: error.message })
+  if (error.type === 'entity.parse.failed') {
+    return response.status(400).json({ error: 'the request body is not valid JSON' })
+  }
+  if (error.type === 'entity.too.large') {
+    return response.status(413).json({ error: 'the request body is too large' })
+  }
+  if (error.status >= 400 && error.status < 500) {
+    return response.status(error.status).json({ error: 'invalid request' })
   }
 
-  next(error)
+  logger.error(error.stack ?? error)
+  response.status(500).json({ error: 'something went wrong, please try again later' })
 }
 
 module.exports = {
@@ -132,6 +149,7 @@ module.exports = {
   requireGroup,
   readOnlyInSupport,
   requireSubscription,
+  defaultBody,
   requestLogger,
   unknownEndpoint,
   errorHandler
