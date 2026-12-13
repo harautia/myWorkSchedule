@@ -3,10 +3,12 @@ const assert = require('node:assert')
 const path = require('node:path')
 const { execFile } = require('node:child_process')
 const { promisify } = require('node:util')
+const express = require('express')
 const supertest = require('supertest')
 const app = require('../app')
 const db = require('../db/db')
-const { resetDb } = require('./helper')
+const { resetDb, loginAs } = require('./helper')
+const middleware = require('../utils/middleware')
 const { version } = require('../package.json')
 
 const api = supertest(app)
@@ -26,6 +28,40 @@ describe('public endpoints', () => {
     assert.strictEqual(response.body.version, version)
     assert.strictEqual(response.body.deploymentMode, 'self-hosted')
     assert.match(response.body.sourceUrl, /^https:\/\//)
+  })
+})
+
+describe('errors are answered as JSON', () => {
+  test('a request without a body is missing its fields, not a server error', async () => {
+    const response = await api.post('/api/login').expect(400).expect('Content-Type', /json/)
+    assert.match(response.body.error, /password are required/)
+
+    const agent = await loginAs('anna')
+    await agent.post('/api/shifts').expect(400)
+    await agent.put('/api/bar').expect(400)
+    await agent.post('/api/bar/deletion').expect(400)
+  })
+
+  test('malformed JSON, a bad address and a too large body', async () => {
+    const malformed = await api.post('/api/login').set('Content-Type', 'application/json').send('{bad').expect(400)
+    assert.deepStrictEqual(malformed.body, { error: 'the request body is not valid JSON' })
+
+    const address = await api.get('/api/invites/%E0').expect(400)
+    assert.deepStrictEqual(address.body, { error: 'invalid request' })
+
+    const large = await api.post('/api/login').send({ login: 'x'.repeat(200 * 1024) }).expect(413)
+    assert.deepStrictEqual(large.body, { error: 'the request body is too large' })
+  })
+
+  test('an unexpected error is logged but its details are not sent', async (t) => {
+    const log = t.mock.method(console, 'error', () => {})
+    const failing = express()
+    failing.get('/', () => { throw new Error('secret detail') })
+    failing.use(middleware.errorHandler)
+
+    const response = await supertest(failing).get('/').expect(500)
+    assert.deepStrictEqual(response.body, { error: 'something went wrong, please try again later' })
+    assert.match(log.mock.calls[0].arguments[0], /secret detail/)
   })
 })
 

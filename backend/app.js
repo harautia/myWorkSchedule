@@ -53,6 +53,7 @@ app.use(helmet({
 // Before express.json(): Stripe's signature is checked against the raw body.
 app.use('/api/stripe/webhook', stripeWebhookRouter)
 app.use(express.json())
+app.use(middleware.defaultBody)
 app.use(cookieParser())
 app.use(express.static('dist'))
 app.use(middleware.requestLogger)
