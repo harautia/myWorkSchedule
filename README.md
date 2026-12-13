@@ -6,7 +6,6 @@ sees their own shifts on their phone.
 - **Website and documentation:** <https://harautia.github.io/myWorkSchedule/>
 - **Self-hosting:** [install with Docker](https://harautia.github.io/myWorkSchedule/self-hosting/install/)
 - **Contributing:** [CONTRIBUTING.md](CONTRIBUTING.md) · [Code of conduct](CODE_OF_CONDUCT.md) · [Security](SECURITY.md)
-- **For developers:** [developer notes](docs/developer-notes.md) · [API reference](docs/API-definitions.md)
 - **Where it's heading:** [docs/SPECIFICATION.md](docs/SPECIFICATION.md) · [Changelog](CHANGELOG.md)
 
 Anyone can run their own copy. A hosted service run by the author, with exactly the same
@@ -34,3 +33,10 @@ of the [GNU Affero General Public License](LICENSE) as published by the Free Sof
 Foundation, either version 3 of the License, or (at your option) any later version. If
 you run a changed version for others over a network, you must offer them its source code.
 The name and logo are covered by the [trademark policy](TRADEMARK.md).
+
+---
+
+### API
+
+See the [API reference](docs/API-definitions.md) for every endpoint, its access rules and its
+request and response formats.
