@@ -30,7 +30,7 @@ cd backend
 npm install
 cp .env.example .env     # set DATABASE_URL, TEST_DATABASE_URL and SESSION_SECRET
 npm run migrate && npm run migrate:test
-npm run seed             # development data: two bars, staff, shifts; password "secret"
+npm run seed             # replaces ALL bars and accounts in the database with development data
 npm run dev
 ```
 
@@ -46,7 +46,7 @@ Log in as `admin`, `anna` (manager) or `mikko` (employee), all with the password
 (or with their email, e.g. `anna@example.com`). To try invitation and password reset
 links locally, set `APP_URL=http://localhost:5173` in `backend/.env`; without `SMTP_URL`
 the app shows invitation links instead of sending them.
-The [README](README.md) lists all development accounts and explains the code.
+The [developer notes](docs/developer-notes.md) list all development accounts and explain the code.
 
 **Website** (http://localhost:4321/myWorkSchedule/): `cd website && npm install && npm run dev`.
 
