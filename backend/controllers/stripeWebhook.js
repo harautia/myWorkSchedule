@@ -22,7 +22,7 @@ stripeWebhookRouter.post('/', express.raw({ type: 'application/json', limit: '1m
       config.STRIPE_WEBHOOK_SECRET
     )
   } catch (error) {
-    logger.info(`Stripe webhook rejected: ${error.message}`)
+    logger.info({ err: error }, 'stripe webhook rejected')
     await events.record('stripe.webhook_failed', { details: { reason: 'rejected', message: String(error.message).slice(0, 300) } })
     return response.status(400).json({ error: 'invalid signature' })
   }
@@ -39,7 +39,7 @@ stripeWebhookRouter.post('/', express.raw({ type: 'application/json', limit: '1m
   } catch (error) {
     // Forget the event, so Stripe's retry handles it again.
     await db('stripe_events').where({ id: event.id }).del()
-    logger.error(`Stripe event ${event.id} (${event.type}) failed: ${error.message}`)
+    logger.error({ err: error, eventId: event.id, type: event.type }, 'stripe event failed')
     await events.record('stripe.webhook_failed', {
       details: { reason: 'failed', eventId: event.id, type: event.type, message: String(error.message).slice(0, 300) }
     })

@@ -36,7 +36,7 @@ const requireAuth = async (request, response, next) => {
   const { sessionVersion, lastSeenAt, ...user } = sessionUser
   request.user = await withSupport(request, user)
   if (!request.user.supportMode) {
-    Users.markSeen(user.id, lastSeenAt).catch((error) => logger.error(`Updating last_seen_at failed: ${error.message}`))
+    Users.markSeen(user.id, lastSeenAt).catch((error) => logger.error({ err: error, userId: user.id }, 'updating last_seen_at failed'))
   }
   next()
 }

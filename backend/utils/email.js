@@ -25,7 +25,7 @@ const send = async ({ to, subject, text }) => {
     await transport.sendMail({ from: config.EMAIL_FROM, to, subject, text })
     return true
   } catch (error) {
-    logger.error(`Sending email failed: ${error.message}`)
+    logger.error({ err: error }, 'sending email failed')
     await events.record('email.failed', { details: { message: String(error.message).slice(0, 300) } })
     return false
   }

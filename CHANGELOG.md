@@ -6,6 +6,14 @@ breaking changes, which are always described under **Upgrading**.
 
 ## [Unreleased]
 
+### Changed
+- Log lines keep their details (job name, error, ids) as JSON fields instead of text, and
+  errors include their stack. Passwords, tokens, secrets and cookies are hidden in nested
+  fields too.
+- A crash outside a request (an uncaught exception or unhandled rejection) is logged as
+  JSON with level `fatal` and shown to the admin as a server error, then the server
+  exits and Docker restarts it.
+
 ## [0.4.0] – 2026-12-26
 
 The admin gets a Service page, and the server log is JSON. One small database migration

@@ -33,7 +33,7 @@ const syncSubscriptionEnd = async (organizationId) => {
     await stripe.getClient().subscriptions.update(organization.stripeSubscriptionId, { cancel_at_period_end: cancel })
     await Organizations.update(organizationId, { cancel_at_period_end: cancel })
   } catch (error) {
-    logger.error(`Stripe: ending the subscription of organization ${organizationId} failed: ${error.message}`)
+    logger.error({ err: error, organizationId }, 'stripe: ending the subscription failed')
   }
 }
 
@@ -87,7 +87,7 @@ const deleteBarNow = async (barId, { actorUserId = null, reason }) => {
     try {
       await stripe.getClient().subscriptions.cancel(organization.stripeSubscriptionId)
     } catch (error) {
-      logger.error(`Stripe: cancelling the subscription of deleted organization ${organization.id} failed: ${error.message}`)
+      logger.error({ err: error, organizationId: organization.id }, 'stripe: cancelling the subscription of a deleted organization failed')
     }
   }
   return true

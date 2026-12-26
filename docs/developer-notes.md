@@ -84,8 +84,12 @@ an admin can change managers' accounts.
 Three layers, so the admin sees what matters and the operator still has everything:
 
 - **Server log** (`utils/logger.js`): pino, JSON on stdout, level from `LOG_LEVEL`
-  (silent in tests). `logger.info/warn/error(...)` work like `console.log`; use
-  `logger.base` for structured fields. `middleware.requestLogger` (pino-http) writes one
+  (silent in tests). `logger.info/warn/error/fatal` take pino's arguments:
+  `logger.error({ err: error, job }, 'job failed')`. Put what you might filter on in the
+  fields and an Error in `err` (it gets its stack); keep the message text constant.
+  Passwords, tokens, secrets and cookies are redacted up to three levels deep.
+  `utils/crashHandlers.js` logs an uncaught exception or unhandled rejection as `fatal`,
+  records an `error.unhandled` event and exits. `middleware.requestLogger` (pino-http) writes one
   line per request with a request id, status, duration and user id, and sets
   `X-Request-Id`. Never log bodies, cookies, tokens or query strings.
 - **Events** (`utils/events.js`): `events.record(action, { details, actorUserId })` writes to

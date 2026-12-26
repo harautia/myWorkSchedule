@@ -40,7 +40,7 @@ const record = async (action, { details = {}, actorUserId = null, organizationId
   try {
     await AuditLog.add({ action, actorUserId, organizationId, barId, details })
   } catch (error) {
-    logger.error(`Recording event ${action} failed: ${error.message}`)
+    logger.error({ err: error, action }, 'recording event failed')
   }
 }
 
