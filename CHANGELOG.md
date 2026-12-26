@@ -6,6 +6,11 @@ breaking changes, which are always described under **Upgrading**.
 
 ## [Unreleased]
 
+## [0.4.0] – 2026-12-26
+
+The admin gets a Service page, and the server log is JSON. One small database migration
+(an index): upgrade by pulling the new image.
+
 ### Added
 - **Service page for the platform admin** (Admin → Service): whether the database, email
   and Stripe work, when the hourly jobs last ran and how they ended, the server errors
