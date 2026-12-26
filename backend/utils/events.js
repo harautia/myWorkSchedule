@@ -25,13 +25,20 @@ const EVENT_ACTIONS = [
 const MAX_PER_MINUTE = 60
 const windows = new Map()
 
+// A flood is told in the log: once when the cap is hit, and with the total
+// when the minute ends.
 const allowed = (action, now = Date.now()) => {
   const window = windows.get(action)
   if (!window || now - window.start >= 60 * 1000) {
+    const dropped = window ? window.count - MAX_PER_MINUTE : 0
+    if (dropped > 0) logger.warn({ action, dropped }, 'events were dropped by the per-minute cap')
     windows.set(action, { start: now, count: 1 })
     return true
   }
   window.count += 1
+  if (window.count === MAX_PER_MINUTE + 1) {
+    logger.warn({ action, limit: MAX_PER_MINUTE }, 'event cap reached, dropping events for up to a minute')
+  }
   return window.count <= MAX_PER_MINUTE
 }
 

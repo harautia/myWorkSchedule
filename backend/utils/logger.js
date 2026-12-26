@@ -33,4 +33,8 @@ const warn = (...params) => base.warn(...params)
 const error = (...params) => base.error(...params)
 const fatal = (...params) => base.fatal(...params)
 
-module.exports = { base, create, info, warn, error, fatal }
+// The logger of a request: its lines carry the request id. Code that can run without
+// one (tests, a bare Express app) gets the plain logger.
+const forRequest = (request) => request?.log ?? base
+
+module.exports = { base, create, forRequest, info, warn, error, fatal }

@@ -127,3 +127,87 @@ describe('crash handlers', () => {
     assert.deepStrictEqual(exits, [1])
   })
 })
+
+describe('request lines', () => {
+  const express = require('express')
+  const supertest = require('supertest')
+  const middleware = require('../utils/middleware')
+
+  // A tiny app with the request logger, whose lines are captured.
+  const appWith = (slowMs, handler) => {
+    const { log, lines } = capture()
+    const app = express()
+    app.use(middleware.createRequestLogger(slowMs, log))
+    app.get('/', (request, response, next) => {
+      request.user = { id: 7, barId: 3 }
+      handler(request, response, next)
+    })
+    return { app, lines }
+  }
+
+  test('a request line has the user and the bar of the user', async () => {
+    const { app, lines } = appWith(1000, (request, response) => response.json({}))
+    await supertest(app).get('/?token=abc').expect(200)
+    assert.strictEqual(lines[0].userId, 7)
+    assert.strictEqual(lines[0].barId, 3)
+    assert.strictEqual(lines[0].level, 30)
+    assert.strictEqual(lines[0].req.path, '/')
+  })
+
+  test('a slow successful request is a warning, a fast one is not', async () => {
+    const slow = appWith(20, (request, response) => setTimeout(() => response.json({}), 60))
+    await supertest(slow.app).get('/').expect(200)
+    assert.strictEqual(slow.lines[0].level, 40)
+
+    const fast = appWith(10000, (request, response) => response.json({}))
+    await supertest(fast.app).get('/').expect(200)
+    assert.strictEqual(fast.lines[0].level, 30)
+  })
+
+  test('a server error stays an error even when slow', async () => {
+    const { app, lines } = appWith(0, (request, response) => response.status(500).json({}))
+    await supertest(app).get('/').expect(500)
+    assert.strictEqual(lines[0].level, 50)
+  })
+
+  test('the unexpected-error line carries the request id', async (t) => {
+    const { log, lines } = capture()
+    const app = express()
+    app.use(middleware.createRequestLogger(1000, log))
+    app.get('/', () => { throw new Error('boom') })
+    app.use(middleware.errorHandler)
+
+    const response = await supertest(app).get('/').expect(500)
+    const line = lines.find((entry) => entry.msg === 'unhandled error')
+    assert.strictEqual(line.req.id, response.headers['x-request-id'])
+    assert.strictEqual(line.err.message, 'boom')
+  })
+})
+
+describe('event cap', () => {
+  const events = require('../utils/events')
+
+  test('hitting the cap and the end of the minute are logged with the dropped count', async (t) => {
+    events.resetThrottle()
+    const warn = t.mock.method(logger.base, 'warn', () => {})
+    t.mock.timers.enable({ apis: ['Date'] })
+
+    for (let i = 0; i < events.MAX_PER_MINUTE + 5; i++) await events.record('auth.login_failed')
+    assert.strictEqual(warn.mock.calls.length, 1)
+    assert.strictEqual(warn.mock.calls[0].arguments[0].action, 'auth.login_failed')
+    assert.strictEqual((await db('audit_log').where({ action: 'auth.login_failed' })).length, events.MAX_PER_MINUTE)
+
+    t.mock.timers.tick(61 * 1000)
+    await events.record('auth.login_failed')
+    assert.strictEqual(warn.mock.calls.length, 2)
+    assert.strictEqual(warn.mock.calls[1].arguments[0].dropped, 5)
+    events.resetThrottle()
+  })
+
+  test('staying under the cap logs nothing', async (t) => {
+    events.resetThrottle()
+    const warn = t.mock.method(logger.base, 'warn', () => {})
+    for (let i = 0; i < 3; i++) await events.record('email.failed')
+    assert.strictEqual(warn.mock.calls.length, 0)
+  })
+})
