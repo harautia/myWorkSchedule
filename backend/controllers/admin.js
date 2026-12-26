@@ -7,6 +7,10 @@ const Users = require('../models/users')
 const Employees = require('../models/employees')
 const AuditLog = require('../models/auditLog')
 const Organizations = require('../models/organizations')
+const config = require('../utils/config')
+const email = require('../utils/email')
+const billing = require('../utils/billing')
+const status = require('../utils/status')
 const dataExport = require('../utils/dataExport')
 const deletion = require('../utils/deletion')
 const { ErasureError, erasePerson } = require('../utils/erasure')
@@ -163,6 +167,56 @@ adminRouter.get('/organizations', async (request, response) => {
   const search = typeof request.query.search === 'string' ? request.query.search.trim().slice(0, 100) : ''
   const status = typeof request.query.status === 'string' ? request.query.status : ''
   response.json(await Organizations.listForAdmin({ search, status }))
+})
+
+// How the service is doing (the admin's Service page): the database, email and
+// Stripe, the hourly jobs, and the errors and failed logins of the last day.
+adminRouter.get('/status', async (request, response) => {
+  const started = Date.now()
+  let database
+  try {
+    await db.raw('select 1')
+    database = { ok: true, latencyMs: Date.now() - started }
+  } catch {
+    database = { ok: false, latencyMs: null }
+  }
+
+  // Without the database the counts can't be read; the page still shows the rest.
+  let errorsLast24h = null
+  let failedLoginsLast24h = null
+  let lastWebhookAt = null
+  if (database.ok) {
+    ;[errorsLast24h, failedLoginsLast24h] = await Promise.all([
+      AuditLog.countRecent(['error.unhandled']),
+      AuditLog.countRecent(['auth.login_failed'])
+    ])
+    const last = await db('stripe_events').max({ at: 'processed_at' }).first()
+    lastWebhookAt = last?.at ? last.at.toISOString() : null
+  }
+
+  response.json({
+    version: config.VERSION,
+    deploymentMode: config.DEPLOYMENT_MODE,
+    node: process.version,
+    startedAt: status.startedAt.toISOString(),
+    uptimeSeconds: Math.round(process.uptime()),
+    database,
+    email: { configured: email.isEnabled() },
+    stripe: { enabled: billing.isHosted(), lastWebhookAt },
+    jobs: status.jobRuns,
+    errorsLast24h,
+    failedLoginsLast24h
+  })
+})
+
+// Events of all bars, newest first (?action= one action, or a family like
+// 'auth.'; ?before= the last id of the previous page; ?limit= up to 100).
+adminRouter.get('/events', async (request, response) => {
+  const action = typeof request.query.action === 'string' ? request.query.action.trim().slice(0, 60) : ''
+  const before = request.query.before === undefined ? null : parseId(request.query.before)
+  const limit = Math.min(Math.max(Number.parseInt(request.query.limit, 10) || 50, 1), 100)
+  if (request.query.before !== undefined && !before) return response.status(400).json({ error: 'before must be an event id' })
+  response.json(await AuditLog.listAll({ action, before, limit }))
 })
 
 // Opens the bar in support mode (ADM-02): the admin sees it as its managers

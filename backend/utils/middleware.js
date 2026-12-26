@@ -1,5 +1,8 @@
+const { randomUUID } = require('node:crypto')
 const jwt = require('jsonwebtoken')
+const pinoHttp = require('pino-http')
 const logger = require('./logger')
+const events = require('./events')
 const config = require('./config')
 const billing = require('./billing')
 const Bars = require('../models/bars')
@@ -101,23 +104,29 @@ const defaultBody = (request, response, next) => {
   next()
 }
 
-// Fields never written to the log.
-const SECRET_FIELDS = ['password', 'token', 'captchaToken']
-
-// Logs each request. Bodies hold personal data (names, emails), so they are
-// only logged outside production, and never the secret fields.
-const requestLogger = (request, response, next) => {
-  logger.info('Method:', request.method)
-  logger.info('Path:  ', request.path)
-  if (!config.IS_PRODUCTION && request.body && typeof request.body === 'object' && !Buffer.isBuffer(request.body)) {
-    const body = Object.fromEntries(
-      Object.entries(request.body).map(([key, value]) => [key, SECRET_FIELDS.includes(key) ? '***' : value])
-    )
-    logger.info('Body:  ', body)
+// One JSON line per request when it finishes: method, path, status, duration,
+// request id and the user. Never the query string (it can hold tokens), the
+// body or the cookies. The id is also sent as X-Request-Id, so a user's
+// "something went wrong" can be found in the log.
+const requestLogger = pinoHttp({
+  logger: logger.base,
+  genReqId: (request, response) => {
+    const id = randomUUID()
+    response.setHeader('X-Request-Id', id)
+    return id
+  },
+  autoLogging: { ignore: (request) => request.url === '/api/health' },
+  customLogLevel: (request, response, error) => {
+    if (error || response.statusCode >= 500) return 'error'
+    if (response.statusCode >= 400) return 'warn'
+    return 'info'
+  },
+  customProps: (request) => ({ userId: request.user?.id ?? null }),
+  serializers: {
+    req: (request) => ({ id: request.id, method: request.method, path: request.url.split('?')[0] }),
+    res: (response) => ({ status: response.statusCode })
   }
-  logger.info('---')
-  next()
-}
+})
 
 const unknownEndpoint = (request, response) => {
   response.status(404).send({ error: 'unknown endpoint' })
@@ -126,7 +135,7 @@ const unknownEndpoint = (request, response) => {
 // Answers every error as JSON. Errors that Express or its body parser raise
 // about the request itself carry a 4xx status; anything else is a bug or an
 // outage, so its details go to the log only.
-const errorHandler = (error, request, response, next) => {
+const errorHandler = async (error, request, response, next) => {
   if (response.headersSent) return next(error)
 
   if (error.type === 'entity.parse.failed') {
@@ -139,7 +148,11 @@ const errorHandler = (error, request, response, next) => {
     return response.status(error.status).json({ error: 'invalid request' })
   }
 
-  logger.error(error.stack ?? error)
+  logger.base.error({ err: error, reqId: request.id }, 'unhandled error')
+  await events.record('error.unhandled', {
+    actorUserId: request.user?.id ?? null,
+    details: { requestId: request.id, method: request.method, path: request.path, message: String(error.message).slice(0, 300) }
+  })
   response.status(500).json({ error: 'something went wrong, please try again later' })
 }
 

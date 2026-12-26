@@ -4,6 +4,7 @@ import AcceptInvitePage from './components/AcceptInvitePage'
 import AppFooter from './components/AppFooter'
 import BarSettingsPage from './components/BarSettingsPage'
 import BarsPage from './components/BarsPage'
+import ServicePage from './components/ServicePage'
 import BillingPage from './components/BillingPage'
 import { DeletionBanner, SubscriptionBanner, SubscriptionInactive, SupportBanner } from './components/StatusBanners'
 import EmployeesPage from './components/EmployeesPage'
@@ -245,6 +246,7 @@ const App = () => {
       )}
       {activePage === 'billing' && <BillingPage key={user.subscriptionStatus} />}
       {activePage === 'bars' && <BarsPage hosted={appInfo?.deploymentMode === 'hosted'} onSupport={handleSupport} />}
+      {activePage === 'service' && <ServicePage />}
       {!activePage && (user.barId && subscriptionAccess(user) === 'billing_only'
         ? <SubscriptionInactive />
         : <p className="page-note">{t('app.noPages')}</p>)}

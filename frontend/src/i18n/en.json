@@ -13,7 +13,8 @@
       "employees": "Employees",
       "settings": "Bar settings",
       "bars": "Bars",
-      "billing": "Billing"
+      "billing": "Billing",
+      "service": "Service"
     }
   },
   "login": {
@@ -409,5 +410,63 @@
     "erase": "Erase",
     "eraseConfirm": "Erase {{name}} ({{email}}) for good? This can't be undone.",
     "erased": "{{email}} was erased."
+  },
+  "service": {
+    "title": "Service",
+    "loadFailed": "Couldn't load the service status.",
+    "refresh": "Refresh",
+    "overview": "Status",
+    "version": "Version",
+    "mode": "Mode",
+    "uptime": "Running for",
+    "startedAt": "Started",
+    "node": "Node.js",
+    "database": "Database",
+    "databaseOk": "Connected ({{ms}} ms)",
+    "databaseDown": "Not reachable",
+    "email": "Email",
+    "emailOn": "Configured",
+    "emailOff": "Not configured (links are shown in the app)",
+    "stripe": "Stripe",
+    "stripeOff": "Not used (self-hosted)",
+    "stripeNone": "No webhook received yet",
+    "stripeLast": "Last webhook {{time}}",
+    "errors": "Server errors, last 24 hours",
+    "failedLogins": "Failed logins, last 24 hours",
+    "jobs": "Background jobs",
+    "jobsNone": "No job has run since the server started.",
+    "jobOk": "OK",
+    "jobFailed": "Failed: {{error}}",
+    "jobRan": "{{time}}, {{ms}} ms",
+    "jobNames": {
+      "billing": "Billing",
+      "deletion": "Deletion",
+      "events": "Event cleanup"
+    },
+    "events": "Events",
+    "eventsHint": "Security and error events of the last 90 days. The server log has every request: docker compose logs app.",
+    "eventsEmpty": "No events.",
+    "more": "Show older",
+    "filter": "Show",
+    "filters": {
+      "": "All events",
+      "auth.": "Logins and limits",
+      "error.": "Errors",
+      "job.": "Jobs",
+      "email.": "Email",
+      "stripe.": "Stripe",
+      "support.": "Support mode"
+    },
+    "days": "{{count}} d",
+    "hours": "{{count}} h",
+    "minutes": "{{count}} min",
+    "actions": {
+      "auth.login_failed": "Failed login",
+      "auth.rate_limited": "Too many attempts ({{limiter}})",
+      "error.unhandled": "Server error: {{message}}",
+      "job.failed": "Background job {{job}} failed: {{message}}",
+      "email.failed": "Sending email failed: {{message}}",
+      "stripe.webhook_failed": "Stripe webhook problem ({{reason}}): {{message}}"
+    }
   }
 }

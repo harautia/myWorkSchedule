@@ -119,6 +119,10 @@ free; use this for your own test bars or for partners.
       agreement and subprocessor list; then remove the "Draft" notice from each page.
 - [ ] In the app's settings: `APP_OPERATOR_NAME`, `APP_CONTACT_EMAIL`, and
       `APP_PRIVACY_URL` pointing to the website's privacy policy.
+- [ ] Monitoring: an external uptime monitor on `/api/health` (it answers 503 when the
+      database is down), and a look at the admin's Service page after each deploy (errors,
+      failed jobs, Stripe webhooks). The server log is JSON on stdout; ship it to a log
+      service if the host offers one.
 - [ ] Two-factor login for the platform admin (spec AUTH-05; see `docs/security-review.md`).
 - [ ] After deploying, open the app with the browser's console showing and check that the
       Content Security Policy blocks nothing: sign-up with Turnstile, Stripe Checkout and
@@ -136,7 +140,14 @@ free; use this for your own test bars or for partners.
 - The hourly job deletes bars whose deletion date has passed, and organizations 90 days
   after their subscription ended. Every export, deletion and erasure is in the audit log.
 
-## 8. Support
+## 8. Support and monitoring
+
+The admin's **Service** page shows whether the database, email and Stripe work, when the
+hourly jobs (billing, deletion, event cleanup) last ran and how they ended, and the server
+errors and failed logins of the last 24 hours. Below is the list of events from all bars:
+failed logins, login limit hits, server errors, failed jobs, and email and Stripe
+failures, with a filter. They are kept 90 days. The page shows the problem; the details
+(stack trace, every request) are in the server log, which has the same request id.
 
 The admin's Bars page lists every organization with its subscription status, trial end,
 active users (logged in during the last 30 days) and last activity, with search and a

@@ -6,6 +6,7 @@ const db = require('../db/db')
 const config = require('../utils/config')
 const billing = require('../utils/billing')
 const logger = require('../utils/logger')
+const events = require('../utils/events')
 const stripe = require('../utils/stripe')
 
 const stripeWebhookRouter = express.Router()
@@ -22,6 +23,7 @@ stripeWebhookRouter.post('/', express.raw({ type: 'application/json', limit: '1m
     )
   } catch (error) {
     logger.info(`Stripe webhook rejected: ${error.message}`)
+    await events.record('stripe.webhook_failed', { details: { reason: 'rejected', message: String(error.message).slice(0, 300) } })
     return response.status(400).json({ error: 'invalid signature' })
   }
 
@@ -38,6 +40,9 @@ stripeWebhookRouter.post('/', express.raw({ type: 'application/json', limit: '1m
     // Forget the event, so Stripe's retry handles it again.
     await db('stripe_events').where({ id: event.id }).del()
     logger.error(`Stripe event ${event.id} (${event.type}) failed: ${error.message}`)
+    await events.record('stripe.webhook_failed', {
+      details: { reason: 'failed', eventId: event.id, type: event.type, message: String(error.message).slice(0, 300) }
+    })
     return response.status(500).json({ error: 'handling the event failed' })
   }
   response.json({ received: true })

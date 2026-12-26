@@ -72,6 +72,13 @@ reviewed when it is.
 **A09 Security logging and monitoring**
 - The audit log keeps support access, subscription changes, exports, bar deletions and
   erasures, without personal data for erasures.
+- Failed logins, rate-limit hits, server errors, failed jobs and email or Stripe failures are
+  events in the same log, shown on the admin's Service page and deleted after 90 days. A failed
+  login names the account only when it exists and never stores what was typed (it may be a
+  password in the wrong field); each kind is capped at 60 events a minute.
+- The server log (stdout, JSON) has one line per request with a request id, method, path
+  without the query string, status and duration. Never bodies, cookies or tokens. The id is
+  also in the `X-Request-Id` response header. Docker keeps 50 MB of it.
 
 **A10 Server-side request forgery**
 - The only outgoing requests go to fixed addresses (Stripe, Cloudflare Turnstile, the
@@ -87,7 +94,6 @@ accepts JSON, so other sites can't send authenticated requests.
 | Postgres row-level security as a second safeguard between bars (SEC-01). | A big change; the application-level checks are tested. | After launch (decided 11.10.2026). |
 | Logging out only removes the cookie; a copied session token works until it expires (7 days) or the password changes. | Low risk with an `HttpOnly` cookie. Fix with a session table or by bumping `session_version` on logout. | Later (AUTH-06, active sessions). |
 | scrypt runs with Node's default cost (N = 16384), below OWASP's current recommendation (N = 131072). | Changing it needs the cost stored in each hash so old passwords still work. | Before launch if time allows. |
-| Failed logins aren't written to the audit log. | The rate limit stops guessing; logging needs care not to store attempted passwords or flood the log. | With monitoring (Sentry), phases 2–3 of hosting. |
 | Two-factor authentication (AUTH-05; required for platform admins). | Not built yet. | **Before launch for the platform admin.** |
 | The website's build tool (Starlight) depends on a PostCSS version with a moderate advisory (slow parsing of crafted CSS). | Only our own CSS is built, and the site is static. The suggested fix downgrades Starlight. | When Starlight updates; Dependabot will offer it. |
 | The CSP hasn't been tried in every browser. | Tested by headers; the built app has no inline scripts. | Check the browser console once after deploying (sign-up with Turnstile, Stripe redirect, PWA install). |

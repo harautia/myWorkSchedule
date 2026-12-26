@@ -1,4 +1,11 @@
 const rateLimit = require('express-rate-limit')
+const events = require('./events')
+
+// Answers like the default handler, and notes the event for the admin.
+const limited = (name) => async (request, response, next, options) => {
+  await events.record('auth.rate_limited', { details: { limiter: name, ip: request.ip } })
+  response.status(options.statusCode).send(options.message)
+}
 
 const loginLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
@@ -7,6 +14,7 @@ const loginLimiter = rateLimit({
   legacyHeaders: false,
   // Mistyped attempts shouldn't lock out a user who then logs in correctly.
   skipSuccessfulRequests: true,
+  handler: limited('login'),
   message: { error: 'too many login attempts, please try again later' }
 })
 
@@ -19,6 +27,7 @@ const accountLinkLimiter = rateLimit({
   legacyHeaders: false,
   // Tests call these endpoints many times in a row.
   skip: () => process.env.NODE_ENV === 'test',
+  handler: limited('accountLink'),
   message: { error: 'too many requests, please try again later' }
 })
 
@@ -29,6 +38,7 @@ const signupLimiter = rateLimit({
   standardHeaders: true,
   legacyHeaders: false,
   skip: () => process.env.NODE_ENV === 'test',
+  handler: limited('signup'),
   message: { error: 'too many sign-ups from this address, please try again later' }
 })
 
@@ -40,6 +50,7 @@ const inviteLimiter = rateLimit({
   standardHeaders: true,
   legacyHeaders: false,
   skip: () => process.env.NODE_ENV === 'test',
+  handler: limited('invite'),
   message: { error: 'too many invitations at once, please try again later' }
 })
 

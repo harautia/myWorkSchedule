@@ -1358,3 +1358,18 @@ nav {
 .person-result {
   margin-top: var(--space-3);
 }
+
+.status-list {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: var(--space-1) var(--space-4);
+  margin: 0;
+}
+
+.status-list dt {
+  color: var(--color-text-muted);
+}
+
+.status-list dd {
+  margin: 0;
+}

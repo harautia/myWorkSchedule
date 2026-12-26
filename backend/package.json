@@ -5,7 +5,7 @@
   "type": "commonjs",
   "scripts": {
     "start": "NODE_ENV=production node index.js",
-    "dev": "NODE_ENV=development node --watch index.js",
+    "dev": "NODE_ENV=development node --watch index.js | pino-pretty",
     "test": "cross-env NODE_ENV=test node --test --test-concurrency=1",
     "lint": "eslint .",
     "migrate": "knex migrate:latest",
@@ -27,6 +27,8 @@
     "knex": "^3.3.0",
     "nodemailer": "^10.6.6",
     "pg": "^8.23.1",
+    "pino": "^10.4.0",
+    "pino-http": "^11.0.0",
     "stripe": "^23.3.0"
   },
   "devDependencies": {
@@ -34,6 +36,7 @@
     "cross-env": "^10.1.0",
     "eslint": "^10.14.0",
     "globals": "^17.15.0",
+    "pino-pretty": "^13.2.0",
     "supertest": "^7.3.2"
   }
 }

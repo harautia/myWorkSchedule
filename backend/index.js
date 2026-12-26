@@ -4,6 +4,8 @@ const config = require('./utils/config')
 const logger = require('./utils/logger')
 const billing = require('./utils/billing')
 const deletion = require('./utils/deletion')
+const events = require('./utils/events')
+const { trackJob } = require('./utils/status')
 
 const HOURLY_JOB_INTERVAL_MS = 60 * 60 * 1000
 
@@ -22,14 +24,16 @@ const start = async () => {
 
   // The hourly jobs: the hosted service's billing (locking bars after their
   // read-only period, the trial and deletion reminders), then deleting bars
-  // whose deletion date has passed (every copy).
+  // whose deletion date has passed (every copy), then old events.
   const runHourlyJobs = async () => {
-    for (const [name, job] of [['Billing', billing.runJobs], ['Deletion', deletion.runJobs]]) {
+    const jobs = [['billing', billing.runJobs], ['deletion', deletion.runJobs], ['events', events.purgeOld]]
+    for (const [name, job] of jobs) {
       try {
-        const done = await job()
+        const done = await trackJob(name, job)
         if (Object.values(done).some(Boolean)) logger.info(`${name} job:`, JSON.stringify(done))
       } catch (error) {
         logger.error(`${name} job failed: ${error.message}`)
+        await events.record('job.failed', { details: { job: name, message: String(error.message).slice(0, 300) } })
       }
     }
   }
