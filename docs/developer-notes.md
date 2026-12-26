@@ -61,7 +61,7 @@ The app checks groups, which come from the admin flag and the role:
 
 | Role | Group | Can |
 | --- | --- | --- |
-| Admin | `adminGroup` | Manage all bars, their managers and organizations, open a bar in support mode, read audit logs and handle GDPR requests |
+| Admin | `adminGroup` | Manage all bars, their managers and organizations, open a bar in support mode, read audit logs, see the service status and events, and handle GDPR requests |
 | Owner | `managerGroup` | Everything a manager can, and also handle billing, export the bar's data and delete the bar |
 | Manager | `managerGroup` | Plan and lock weeks, manage employees, and change the bar's settings |
 | Employee | `employeeGroup` | View the published schedule |
@@ -78,6 +78,27 @@ an admin can change managers' accounts.
 - A new password raises `session_version`, which ends all earlier sessions.
 - `requireGroup(...)` guards the routes. In the frontend, `src/utils/access.js` only decides
   which pages to show; the backend enforces the same rules.
+
+## Logging and service status
+
+Three layers, so the admin sees what matters and the operator still has everything:
+
+- **Server log** (`utils/logger.js`): pino, JSON on stdout, level from `LOG_LEVEL`
+  (silent in tests). `logger.info/warn/error(...)` work like `console.log`; use
+  `logger.base` for structured fields. `middleware.requestLogger` (pino-http) writes one
+  line per request with a request id, status, duration and user id, and sets
+  `X-Request-Id`. Never log bodies, cookies, tokens or query strings.
+- **Events** (`utils/events.js`): `events.record(action, { details, actorUserId })` writes to
+  `audit_log` for things an admin should see: `auth.login_failed`, `auth.rate_limited`,
+  `error.unhandled`, `job.failed`, `email.failed`, `stripe.webhook_failed`. It never
+  throws, caps each action at 60 a minute, and the hourly `events` job deletes these
+  actions after 90 days (`EVENT_ACTIONS`; other audit actions are kept). Add a new kind to
+  `EVENT_ACTIONS` and to the `service.actions` texts in both languages. Don't put
+  personal data or what a user typed into `details`.
+- **Status** (`utils/status.js`): the start time and the last run of each hourly job, in
+  memory (`trackJob`). `GET /api/admin/status` adds the database, email and Stripe state
+  and the 24-hour counts; `GET /api/admin/events` lists events. The frontend shows them in
+  `ServicePage`.
 
 ## Keeping bars apart
 

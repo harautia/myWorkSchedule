@@ -9,6 +9,7 @@ const app = require('../app')
 const db = require('../db/db')
 const { resetDb, loginAs } = require('./helper')
 const middleware = require('../utils/middleware')
+const logger = require('../utils/logger')
 const { version } = require('../package.json')
 
 const api = supertest(app)
@@ -54,14 +55,14 @@ describe('errors are answered as JSON', () => {
   })
 
   test('an unexpected error is logged but its details are not sent', async (t) => {
-    const log = t.mock.method(console, 'error', () => {})
+    const log = t.mock.method(logger.base, 'error', () => {})
     const failing = express()
     failing.get('/', () => { throw new Error('secret detail') })
     failing.use(middleware.errorHandler)
 
     const response = await supertest(failing).get('/').expect(500)
     assert.deepStrictEqual(response.body, { error: 'something went wrong, please try again later' })
-    assert.match(log.mock.calls[0].arguments[0], /secret detail/)
+    assert.match(log.mock.calls[0].arguments[0].err.message, /secret detail/)
   })
 })
 

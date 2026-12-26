@@ -6,7 +6,20 @@ breaking changes, which are always described under **Upgrading**.
 
 ## [Unreleased]
 
+### Added
+- **Service page for the platform admin** (Admin → Service): whether the database, email
+  and Stripe work, when the hourly jobs last ran and how they ended, the server errors
+  and failed logins of the last 24 hours, and a list of events from all bars with a
+  filter. The events are failed logins, login limit hits, server errors, failed jobs, and
+  email and Stripe failures; they are deleted after 90 days. New API:
+  `GET /api/admin/status` and `GET /api/admin/events`.
+- `LOG_LEVEL` setting (default `info`).
+
 ### Changed
+- **The server log is now JSON**, one line per request with a request id, status and
+  duration (also sent as the `X-Request-Id` header), instead of plain text. Bodies,
+  cookies and query strings are never logged. Docker keeps at most 50 MB of the log.
+  A failed login is logged without what was typed.
 - Dependency updates: i18next 27 with react-i18next 18, and ESLint 10 in the frontend.
   `cross-env` is now a development dependency, so it is no longer in the Docker image.
 
@@ -20,6 +33,10 @@ breaking changes, which are always described under **Upgrading**.
 
 ### Security
 - `cross-spawn` updated to 7.1.2 (critical advisories, Windows only).
+
+### Upgrading
+- Run the migrations as usual (`audit_log` gets an index). If you read the server log with
+  a script, it is JSON now: `docker compose logs app` shows one object per line.
 
 ## [0.3.0] – 2026-12-11
 

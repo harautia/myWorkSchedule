@@ -51,6 +51,7 @@ These appear in the footer of every page, including the login page.
 | `APP_PORT` | `3003` | Port on the server (Docker Compose). |
 | `PORT` | `3003` | Port inside the container, or of the Node.js process when not using Docker. |
 | `MIGRATE_ON_START` | `true` | Update the database tables when the app starts. Turn off only if you run migrations separately (`npm run migrate`). |
+| `LOG_LEVEL` | `info` | How much the server logs: `error`, `warn`, `info`, `debug` or `silent`. The log is JSON, one line per request and event, with a request id; read it with `docker compose logs app`. |
 | `COOKIE_SECURE` | `true` in production | Send the login cookie over HTTPS only. Set `false` only for testing without HTTPS. |
 | `DATABASE_SSL` | `false` | Set `true` when your database requires SSL, typically a managed database reached over the internet. |
 | `DEPLOYMENT_MODE` | `self-hosted` | `self-hosted` for your own copy. `hosted` is only for the official hosted service: it turns on billing through Stripe and needs its Stripe settings. Leave it as `self-hosted`. |

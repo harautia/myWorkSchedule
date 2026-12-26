@@ -333,7 +333,7 @@ In self-hosted mode the self-hoster is the platform admin, and billing-related a
 | ADM-01 | List of organizations and bars, with subscription status, number of bars, trial end, active employees and last activity. Search and filters. (Builds on today's Bars page.) | Must |
 | ADM-02 | Open a bar in **support mode**: read-only by default. Every action is written to the audit log with who did it and why. | Must |
 | ADM-03 | Hosted mode: extend a trial or give a discount (through Stripe). | Should |
-| ADM-04 | Service health view: error rate, sign-ups and conversions. | Later |
+| ADM-04 | Service health view: error rate, sign-ups and conversions. *Status (26.12.2026):* the **Service** page shows the database, email, Stripe and background jobs, the errors and failed logins of the last 24 hours, and the events of all bars for 90 days. Sign-ups and conversions are not built. | Later |
 
 ### 7.9 Data export, retention and deletion
 
@@ -372,7 +372,7 @@ In self-hosted mode the self-hoster is the platform admin, and billing-related a
 | OPS-01 | Hosted service: availability of at least 99.5% per month, which allows about 3.6 hours of downtime a month. Self-hosters run their own copy and set their own targets. |
 | OPS-02 | Daily database backups kept for 30 days, with point-in-time recovery. A restore is tested every quarter. |
 | OPS-03 | Week view loads in under 1 second for a bar with 50 employees on a 4G phone. |
-| OPS-04 | Error tracking (Sentry) for frontend and backend, uptime monitoring, and structured logs that don't contain personal data. |
+| OPS-04 | Error tracking (Sentry) for frontend and backend, uptime monitoring, and structured logs that don't contain personal data. *Status (26.12.2026):* structured JSON logs without bodies, cookies or query strings, and an event list in the admin app are built; Sentry and uptime monitoring are not. |
 | OPS-05 | Separate **staging** and **production** environments. Database migrations run automatically on deploy. |
 | OPS-06 | CI runs lint, backend and frontend tests on every pull request. Deploys come from `main`. |
 

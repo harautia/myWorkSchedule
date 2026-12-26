@@ -34,6 +34,6 @@ export const pagesFor = (user) => {
     if (inGroup(user, MANAGER) && !user.supportMode) pages.push('settings')
   }
   if (managesBilling(user)) pages.push('billing')
-  if (inGroup(user, ADMIN)) pages.push('bars')
+  if (inGroup(user, ADMIN)) pages.push('bars', 'service')
   return pages
 }

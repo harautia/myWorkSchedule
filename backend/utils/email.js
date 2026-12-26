@@ -3,6 +3,7 @@
 const nodemailer = require('nodemailer')
 const config = require('./config')
 const logger = require('./logger')
+const events = require('./events')
 
 let transport = config.SMTP_URL ? nodemailer.createTransport(config.SMTP_URL) : null
 
@@ -25,6 +26,7 @@ const send = async ({ to, subject, text }) => {
     return true
   } catch (error) {
     logger.error(`Sending email failed: ${error.message}`)
+    await events.record('email.failed', { details: { message: String(error.message).slice(0, 300) } })
     return false
   }
 }

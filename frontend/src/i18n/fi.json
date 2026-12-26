@@ -13,7 +13,8 @@
       "employees": "Työntekijät",
       "settings": "Baarin asetukset",
       "bars": "Baarit",
-      "billing": "Laskutus"
+      "billing": "Laskutus",
+      "service": "Palvelu"
     }
   },
   "login": {
@@ -409,5 +410,63 @@
     "erase": "Poista",
     "eraseConfirm": "Poistetaanko {{name}} ({{email}}) pysyvästi? Tätä ei voi perua.",
     "erased": "{{email}} poistettiin."
+  },
+  "service": {
+    "title": "Palvelu",
+    "loadFailed": "Palvelun tilaa ei voitu ladata.",
+    "refresh": "Päivitä",
+    "overview": "Tila",
+    "version": "Versio",
+    "mode": "Tila",
+    "uptime": "Käynnissä",
+    "startedAt": "Käynnistetty",
+    "node": "Node.js",
+    "database": "Tietokanta",
+    "databaseOk": "Yhteys toimii ({{ms}} ms)",
+    "databaseDown": "Ei yhteyttä",
+    "email": "Sähköposti",
+    "emailOn": "Käytössä",
+    "emailOff": "Ei käytössä (linkit näytetään sovelluksessa)",
+    "stripe": "Stripe",
+    "stripeOff": "Ei käytössä (oma palvelin)",
+    "stripeNone": "Ei vielä webhookeja",
+    "stripeLast": "Viimeisin webhook {{time}}",
+    "errors": "Palvelinvirheet, viimeiset 24 tuntia",
+    "failedLogins": "Epäonnistuneet kirjautumiset, viimeiset 24 tuntia",
+    "jobs": "Taustatehtävät",
+    "jobsNone": "Yhtään tehtävää ei ole ajettu palvelimen käynnistyksen jälkeen.",
+    "jobOk": "OK",
+    "jobFailed": "Epäonnistui: {{error}}",
+    "jobRan": "{{time}}, {{ms}} ms",
+    "jobNames": {
+      "billing": "Laskutus",
+      "deletion": "Poistot",
+      "events": "Tapahtumien siivous"
+    },
+    "events": "Tapahtumat",
+    "eventsHint": "Tietoturva- ja virhetapahtumat 90 päivältä. Palvelimen lokissa on kaikki pyynnöt: docker compose logs app.",
+    "eventsEmpty": "Ei tapahtumia.",
+    "more": "Näytä vanhemmat",
+    "filter": "Näytä",
+    "filters": {
+      "": "Kaikki tapahtumat",
+      "auth.": "Kirjautumiset ja rajoitukset",
+      "error.": "Virheet",
+      "job.": "Tehtävät",
+      "email.": "Sähköposti",
+      "stripe.": "Stripe",
+      "support.": "Tukitila"
+    },
+    "days": "{{count}} pv",
+    "hours": "{{count}} t",
+    "minutes": "{{count}} min",
+    "actions": {
+      "auth.login_failed": "Epäonnistunut kirjautuminen",
+      "auth.rate_limited": "Liikaa yrityksiä ({{limiter}})",
+      "error.unhandled": "Palvelinvirhe: {{message}}",
+      "job.failed": "Taustatehtävä {{job}} epäonnistui: {{message}}",
+      "email.failed": "Sähköpostin lähetys epäonnistui: {{message}}",
+      "stripe.webhook_failed": "Stripen webhook-ongelma ({{reason}}): {{message}}"
+    }
   }
 }

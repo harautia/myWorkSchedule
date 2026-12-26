@@ -15,6 +15,10 @@ const IS_PRODUCTION = env.NODE_ENV === 'production'
 
 const PORT = env.PORT || 3003
 
+// How much the server writes to its log: fatal, error, warn, info, debug, trace or silent.
+const LOG_LEVELS = ['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']
+const LOG_LEVEL = (env.LOG_LEVEL || 'info').trim().toLowerCase()
+
 const DATABASE_URL = env.NODE_ENV === 'test'
   ? env.TEST_DATABASE_URL
   : env.DATABASE_URL
@@ -92,6 +96,7 @@ const problems = () => {
   } else if (IS_PRODUCTION && (SESSION_SECRET === PLACEHOLDER_SECRET || SESSION_SECRET.length < MIN_SECRET_LENGTH)) {
     found.push(`SESSION_SECRET must be a random string of at least ${MIN_SECRET_LENGTH} characters, e.g. from: openssl rand -hex 32`)
   }
+  if (!LOG_LEVELS.includes(LOG_LEVEL)) found.push(`LOG_LEVEL must be one of: ${LOG_LEVELS.join(', ')}`)
   if (SMTP_URL && !EMAIL_FROM) found.push('EMAIL_FROM must be set when SMTP_URL is, e.g. "myWorkSchedule <schedule@yourbar.com>"')
   if (APP_URL && !/^https?:\/\//.test(APP_URL)) found.push('APP_URL must start with https:// (or http://)')
   if (Boolean(TURNSTILE_SITE_KEY) !== Boolean(TURNSTILE_SECRET_KEY)) {
@@ -111,6 +116,7 @@ module.exports = {
   VERSION,
   IS_PRODUCTION,
   PORT,
+  LOG_LEVEL,
   DATABASE_URL,
   SESSION_SECRET,
   DEPLOYMENT_MODE,

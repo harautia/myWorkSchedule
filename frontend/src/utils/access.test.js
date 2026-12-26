@@ -3,7 +3,7 @@ import { canEditSchedule, pagesFor } from './access'
 const user = (groups, barId = 1) => ({ groups, barId })
 
 test('admin sees only the bars page', () => {
-  expect(pagesFor(user(['adminGroup'], null))).toEqual(['bars'])
+  expect(pagesFor(user(['adminGroup'], null))).toEqual(['bars', 'service'])
 })
 
 test('manager sees the schedule, employees and bar settings, and can edit', () => {
@@ -19,7 +19,7 @@ test('employee sees only the schedule, read-only', () => {
 })
 
 test('pages from several groups are combined', () => {
-  expect(pagesFor(user(['adminGroup', 'managerGroup']))).toEqual(['schedule', 'employees', 'settings', 'bars'])
+  expect(pagesFor(user(['adminGroup', 'managerGroup']))).toEqual(['schedule', 'employees', 'settings', 'bars', 'service'])
 })
 
 test('without a bar there is no schedule', () => {
@@ -51,6 +51,6 @@ describe('on the hosted service', () => {
 
 test('an admin in support mode sees the bar read-only, without settings', () => {
   const support = { ...user(['adminGroup', 'managerGroup']), supportMode: true }
-  expect(pagesFor(support)).toEqual(['schedule', 'employees', 'bars'])
+  expect(pagesFor(support)).toEqual(['schedule', 'employees', 'bars', 'service'])
   expect(canEditSchedule(support)).toBe(false)
 })

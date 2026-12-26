@@ -13,6 +13,12 @@ services:
     build: .
     restart: unless-stopped
     env_file: .env
+    # The log is JSON on stdout; keep at most 50 MB of it.
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "5"
     environment:
       DATABASE_URL: postgres://myworkschedule:${POSTGRES_PASSWORD}@db:5432/myworkschedule
     ports:

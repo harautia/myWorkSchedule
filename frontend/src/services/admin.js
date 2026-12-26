@@ -51,6 +51,18 @@ const leaveSupport = () => api.delete('/admin/support')
 // The bar's audit log, newest first: [{ id, action, actorName, details, createdAt }]
 const getAuditLog = (barId) => api.get(`/admin/bars/${barId}/audit`).then((res) => res.data)
 
+// How the service is doing: { version, deploymentMode, node, startedAt, uptimeSeconds,
+// database: { ok, latencyMs }, email: { configured }, stripe: { enabled, lastWebhookAt },
+// jobs: { [name]: { lastRunAt, durationMs, ok, result, error } },
+// errorsLast24h, failedLoginsLast24h } (the counts are null without a database).
+const getStatus = () => api.get('/admin/status').then((res) => res.data)
+
+// Events of all bars, newest first: { events: [{ id, action, actorName, barId,
+// barName, details, createdAt }], nextBefore }. filters = { action?, before? };
+// an action ending in '.' is a family, e.g. 'auth.'.
+const getEvents = ({ action = '', before } = {}) =>
+  api.get('/admin/events', { params: { action: action || undefined, before } }).then((res) => res.data)
+
 export default {
   getBars,
   getBar,
@@ -67,5 +79,7 @@ export default {
   getOrganizations,
   openSupport,
   leaveSupport,
-  getAuditLog
+  getAuditLog,
+  getStatus,
+  getEvents
 }

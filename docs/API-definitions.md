@@ -577,6 +577,8 @@ answers `404`.
 | DELETE | `/api/admin/bars/:barId` | Deletes a bar, in 30 days or at once |
 | DELETE | `/api/admin/bars/:barId/deletion` | Cancels a scheduled deletion and returns the [Bar](#bar) |
 | GET | `/api/admin/bars/:barId/audit` | Returns the bar's 50 newest audit log events |
+| GET | `/api/admin/status` | How the service is doing: database, email, Stripe, background jobs, error counts |
+| GET | `/api/admin/events` | Events of all bars, newest first, filtered and paged |
 
 **`POST /api/admin/bars`** takes the bar's settings and its first manager, who becomes the
 owner. Returns `201` with `{ bar, users }`.
@@ -609,6 +611,34 @@ owner. Returns `201` with `{ bar, users }`.
 `{ id, action, actorName, details, createdAt }`, newest first. Actions include `support.open`,
 `support.close`, `bar.export`, `bar.deletion_scheduled`, `bar.deletion_cancelled`,
 `employee.anonymise` and `person.erase`.
+
+**`GET /api/admin/status`** returns the state of the running server (jobs start over when it
+restarts):
+
+```json
+{
+  "version": "0.3.0",
+  "deploymentMode": "self-hosted",
+  "node": "v22.16.0",
+  "startedAt": "2026-12-25T08:00:00.000Z",
+  "uptimeSeconds": 11040,
+  "database": { "ok": true, "latencyMs": 4 },
+  "email": { "configured": false },
+  "stripe": { "enabled": false, "lastWebhookAt": null },
+  "jobs": { "billing": { "lastRunAt": "2026-12-25T10:00:00.000Z", "durationMs": 12, "ok": true, "result": {}, "error": null } },
+  "errorsLast24h": 0,
+  "failedLoginsLast24h": 3
+}
+```
+
+With the database down `database.ok` is `false` and the two counts are `null`.
+
+**`GET /api/admin/events`** returns `{ events, nextBefore }`; each event is
+`{ id, action, actorName, barId, barName, details, createdAt }`. `?action=` filters by one action
+or, with a trailing dot (`auth.`), a family; `?limit=` is 1–100 (default 50); `?before=` is the
+`nextBefore` of the previous page (`null` on the last page). Besides the audit actions above:
+`auth.login_failed`, `auth.rate_limited`, `error.unhandled`, `job.failed`, `email.failed` and
+`stripe.webhook_failed`. These are deleted after 90 days.
 
 ### Managers
 

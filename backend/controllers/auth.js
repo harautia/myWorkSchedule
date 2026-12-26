@@ -2,6 +2,7 @@ const Users = require('../models/users')
 const { verifyPassword } = require('../utils/passwords')
 const { loginLimiter } = require('../utils/rateLimiter')
 const { requireAuth } = require('../utils/middleware')
+const events = require('../utils/events')
 const { startSession, endSession } = require('../utils/session')
 
 const authRouter = require('express').Router()
@@ -22,6 +23,12 @@ authRouter.post('/login', loginLimiter, async (request, response) => {
   const row = await Users.findByLogin(login)
   const valid = await verifyPassword(password, row?.password_hash ?? DUMMY_HASH)
   if (!row || !valid) {
+    // Only an existing account is named: what was typed for an unknown login
+    // might be a password put in the wrong field.
+    await events.record('auth.login_failed', {
+      actorUserId: row?.id ?? null,
+      details: { ip: request.ip, accountExists: Boolean(row) }
+    })
     return response.status(401).json({ error: 'invalid email, username or password' })
   }
 

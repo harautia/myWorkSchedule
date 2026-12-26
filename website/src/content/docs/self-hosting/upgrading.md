@@ -22,6 +22,12 @@ The database tables are updated automatically when the app starts. Check the res
 `curl http://127.0.0.1:3003/api/health`, which shows the running version, and
 `docker compose logs app` if something looks wrong.
 
+The log is JSON, one line per request or event; each request has an `id`. The admin's
+**Service** page shows the state of the database and email, the last runs of the hourly
+jobs, and recent errors and failed logins, so you don't need to read the log to know
+that something is wrong. Docker keeps the last 50 MB of the log. `LOG_LEVEL` sets how
+much is written.
+
 To be told about new versions, choose **Watch → Custom → Releases** on the
 [GitHub repository](https://github.com/harautia/myWorkSchedule). Security fixes are only
 made to the latest version, so keep up to date.
