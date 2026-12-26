@@ -36,7 +36,7 @@ const requireAuth = async (request, response, next) => {
   const { sessionVersion, lastSeenAt, ...user } = sessionUser
   request.user = await withSupport(request, user)
   if (!request.user.supportMode) {
-    Users.markSeen(user.id, lastSeenAt).catch((error) => logger.error(`Updating last_seen_at failed: ${error.message}`))
+    Users.markSeen(user.id, lastSeenAt).catch((error) => logger.forRequest(request).error({ err: error, userId: user.id }, 'updating last_seen_at failed'))
   }
   next()
 }
@@ -105,12 +105,16 @@ const defaultBody = (request, response, next) => {
 }
 
 // One JSON line per request when it finishes: method, path, status, duration,
-// request id and the user. Never the query string (it can hold tokens), the
-// body or the cookies. The id is also sent as X-Request-Id, so a user's
-// "something went wrong" can be found in the log.
-const requestLogger = pinoHttp({
-  logger: logger.base,
+// request id, the user and the user's bar. Never the query string (it can hold
+// tokens), the body or the cookies. The id is also sent as X-Request-Id, so a
+// user's "something went wrong" can be found in the log. A successful request
+// slower than SLOW_REQUEST_MS is logged as a warning.
+const SLOW_REQUEST_MS = 1000
+
+const createRequestLogger = (slowMs = SLOW_REQUEST_MS, log = logger.base) => pinoHttp({
+  logger: log,
   genReqId: (request, response) => {
+    request.startedAt = Date.now()
     const id = randomUUID()
     response.setHeader('X-Request-Id', id)
     return id
@@ -119,14 +123,17 @@ const requestLogger = pinoHttp({
   customLogLevel: (request, response, error) => {
     if (error || response.statusCode >= 500) return 'error'
     if (response.statusCode >= 400) return 'warn'
+    if (Date.now() - request.startedAt > slowMs) return 'warn'
     return 'info'
   },
-  customProps: (request) => ({ userId: request.user?.id ?? null }),
+  customProps: (request) => ({ userId: request.user?.id ?? null, barId: request.user?.barId ?? null }),
   serializers: {
     req: (request) => ({ id: request.id, method: request.method, path: request.url.split('?')[0] }),
     res: (response) => ({ status: response.statusCode })
   }
 })
+
+const requestLogger = createRequestLogger()
 
 const unknownEndpoint = (request, response) => {
   response.status(404).send({ error: 'unknown endpoint' })
@@ -148,7 +155,7 @@ const errorHandler = async (error, request, response, next) => {
     return response.status(error.status).json({ error: 'invalid request' })
   }
 
-  logger.base.error({ err: error, reqId: request.id }, 'unhandled error')
+  logger.forRequest(request).error({ err: error }, 'unhandled error')
   await events.record('error.unhandled', {
     actorUserId: request.user?.id ?? null,
     details: { requestId: request.id, method: request.method, path: request.path, message: String(error.message).slice(0, 300) }
@@ -164,6 +171,8 @@ module.exports = {
   requireSubscription,
   defaultBody,
   requestLogger,
+  createRequestLogger,
+  SLOW_REQUEST_MS,
   unknownEndpoint,
   errorHandler
 }

@@ -141,7 +141,7 @@ const isCurrentSubscription = (organization, subscription) =>
 
 const handleSubscriptionEvent = async (subscription) => {
   const organization = await organizationForSubscription(subscription)
-  if (!organization) return logger.info(`Stripe: no organization for subscription ${subscription.id}`)
+  if (!organization) return logger.info({ subscriptionId: subscription.id }, 'stripe: no organization for subscription')
   if (!isCurrentSubscription(organization, subscription)) return
   await applySubscription(organization, subscription)
 }
@@ -153,7 +153,7 @@ const handleEvent = async (event) => {
     case 'checkout.session.completed': {
       if (object.mode !== 'subscription' || !object.subscription) return
       const organization = await Organizations.getById(Number(object.client_reference_id))
-      if (!organization) return logger.info(`Stripe: no organization for checkout ${object.id}`)
+      if (!organization) return logger.info({ checkoutId: object.id }, 'stripe: no organization for checkout')
       await Organizations.update(organization.id, { stripe_customer_id: object.customer })
       const subscription = await stripe.getClient().subscriptions.retrieve(object.subscription)
       await applySubscription({ ...organization, stripeSubscriptionId: null }, subscription)
@@ -239,7 +239,7 @@ const syncBarCount = async (organizationId) => {
       await client.subscriptionItems.update(item.id, { quantity: count, proration_behavior: 'create_prorations' })
     }
   } catch (error) {
-    logger.error(`Stripe: updating the number of bars of organization ${organizationId} failed: ${error.message}`)
+    logger.error({ err: error, organizationId }, 'stripe: updating the number of bars failed')
   }
 }
 

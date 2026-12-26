@@ -6,6 +6,31 @@ breaking changes, which are always described under **Upgrading**.
 
 ## [Unreleased]
 
+## [0.4.1] – 2026-12-26
+
+Better server logs. No database changes: upgrade by pulling the new image.
+
+### Changed
+- Log lines keep their details (job name, error, ids) as JSON fields instead of text, and
+  errors include their stack. Passwords, tokens, secrets and cookies are hidden in nested
+  fields too.
+- The request line also has the user's bar (`barId`). A successful request that takes
+  longer than a second is logged as a warning.
+- The line for an unexpected server error has the request id, so it can be matched to
+  the `X-Request-Id` a user saw.
+- When more than 60 events of one kind happen in a minute, the server log tells that the
+  rest were dropped from the admin's event list, and how many.
+
+### Fixed
+- A crash outside a request (an uncaught exception or unhandled rejection) is logged as
+  JSON with level `fatal` and shown to the admin as a server error, then the server
+  exits and Docker restarts it. Before, it left only a plain-text stack trace.
+
+### Upgrading
+- The text of some log lines changed (for example `billing job failed: ...` is now
+  `job failed` with `job: "billing"` as a field). If a script searches the log for the old
+  text, search the fields instead.
+
 ## [0.4.0] – 2026-12-26
 
 The admin gets a Service page, and the server log is JSON. One small database migration

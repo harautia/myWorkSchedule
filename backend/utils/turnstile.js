@@ -18,7 +18,7 @@ const verifyWithCloudflare = async (token, ip) => {
     const result = await response.json()
     return result.success === true
   } catch (error) {
-    logger.error(`Turnstile check failed: ${error.message}`)
+    logger.error({ err: error }, 'turnstile check failed')
     return false
   }
 }

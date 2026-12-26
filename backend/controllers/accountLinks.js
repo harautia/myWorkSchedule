@@ -77,7 +77,7 @@ accountLinksRouter.post('/password-reset', accountLinkLimiter, async (request, r
       })
     }
   } else if (!email.isEnabled()) {
-    logger.info('Password reset requested, but email is not configured (SMTP_URL)')
+    logger.info('password reset requested, but email is not configured (SMTP_URL)')
   }
   response.status(202).json({ ok: true })
 })
