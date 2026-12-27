@@ -3,6 +3,25 @@ import { useTranslation } from 'react-i18next'
 import twoFactorService from '../services/twoFactor'
 import { errorMessage } from '../utils/forms'
 
+// The setup link as a QR code for the phone's authenticator app. Made in the
+// browser (nothing is sent anywhere) and shown as an image from a data: URL,
+// which the content security policy allows.
+const QrCode = ({ value, label }) => {
+  const [src, setSrc] = useState(null)
+
+  useEffect(() => {
+    let current = true
+    // Loaded only when the setup is opened, so it isn't in the main bundle.
+    import('qrcode')
+      .then(({ default: QRCode }) => QRCode.toString(value, { type: 'svg', margin: 2, errorCorrectionLevel: 'M' }))
+      .then((svg) => { if (current) setSrc(`data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`) })
+      .catch(() => { if (current) setSrc(null) })
+    return () => { current = false }
+  }, [value])
+
+  return src ? <img className="totp-qr" src={src} alt={label} width="200" height="200" /> : null
+}
+
 // Splits the secret into groups of four so it is easier to type.
 const grouped = (secret) => secret.match(/.{1,4}/g).join(' ')
 
@@ -117,7 +136,9 @@ const TwoFactorPage = ({ forced = false, onChanged }) => {
         <form onSubmit={handleEnable}>
           <ol className="setup-steps">
             <li>
-              {t('twoFactor.step1')}
+              {t('twoFactor.scan')}
+              <p><QrCode value={setup.otpauthUrl} label={t('twoFactor.qrLabel')} /></p>
+              <p className="field-hint">{t('twoFactor.orKey')}</p>
               <p><code className="totp-secret">{grouped(setup.secret)}</code></p>
               <p className="field-hint"><a href={setup.otpauthUrl}>{t('twoFactor.openApp')}</a></p>
             </li>

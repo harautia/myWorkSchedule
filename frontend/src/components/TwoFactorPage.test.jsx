@@ -23,6 +23,7 @@ describe('TwoFactorPage', () => {
 
     await user.click(await screen.findByRole('button', { name: 'Set up' }))
     expect(await screen.findByText('ABCD EFGH IJKL MNOP')).toBeInTheDocument()
+    expect(await screen.findByAltText('QR code for the authenticator app')).toHaveAttribute('src', expect.stringMatching(/^data:image\/svg\+xml/))
     await user.type(screen.getByLabelText('Code'), '123456')
     await user.click(screen.getByRole('button', { name: 'Turn on' }))
 
