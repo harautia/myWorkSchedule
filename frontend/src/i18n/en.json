@@ -477,7 +477,6 @@
     "off": "Two-factor login is off.",
     "intro": "With two-factor login, a password isn't enough: you also enter a code from an authenticator app on your phone (for example Google Authenticator, Microsoft Authenticator, Aegis or 1Password).",
     "start": "Set up",
-    "step1": "In your authenticator app, add an account with this key (choose \"enter a setup key\", time based):",
     "openApp": "Or open it directly in an app on this device",
     "step2": "Then enter the 6-digit code the app shows.",
     "code": "Code",
@@ -491,6 +490,9 @@
     "saved": "I have saved them",
     "loginTitle": "Two-factor login",
     "loginHint": "Enter the 6-digit code from your authenticator app, or a recovery code.",
-    "verify": "Log in"
+    "verify": "Log in",
+    "scan": "In your authenticator app, add an account and scan this QR code:",
+    "orKey": "Can't scan it? Choose \"enter a setup key\" (time based) and type this key:",
+    "qrLabel": "QR code for the authenticator app"
   }
 }

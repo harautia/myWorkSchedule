@@ -477,7 +477,6 @@
     "off": "Kaksivaiheinen kirjautuminen ei ole käytössä.",
     "intro": "Kaksivaiheisessa kirjautumisessa salasana ei riitä: syötät myös puhelimesi todennussovelluksen (esim. Google Authenticator, Microsoft Authenticator, Aegis tai 1Password) näyttämän koodin.",
     "start": "Ota käyttöön",
-    "step1": "Lisää todennussovellukseen tili tällä avaimella (valitse \"syötä asetusavain\", aikaperusteinen):",
     "openApp": "Tai avaa se suoraan tämän laitteen sovelluksessa",
     "step2": "Syötä sitten sovelluksen näyttämä 6-numeroinen koodi.",
     "code": "Koodi",
@@ -491,6 +490,9 @@
     "saved": "Olen tallentanut ne",
     "loginTitle": "Kaksivaiheinen kirjautuminen",
     "loginHint": "Syötä todennussovelluksen 6-numeroinen koodi tai palautuskoodi.",
-    "verify": "Kirjaudu"
+    "verify": "Kirjaudu",
+    "scan": "Lisää todennussovellukseen tili ja skannaa tämä QR-koodi:",
+    "orKey": "Eikö skannaus onnistu? Valitse \"syötä asetusavain\" (aikaperusteinen) ja kirjoita tämä avain:",
+    "qrLabel": "QR-koodi todennussovellusta varten"
   }
 }

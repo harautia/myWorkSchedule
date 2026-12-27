@@ -6,6 +6,29 @@ breaking changes, which are always described under **Upgrading**.
 
 ## [Unreleased]
 
+## [0.5.1] – 2026-12-27
+
+The two-factor setup shows a QR code. No database changes: upgrade by pulling the new
+image.
+
+### Added
+- **QR code in the two-factor setup.** Scan it with the authenticator app instead of
+  typing the key. The key stays below it for apps or phones that can't scan, and the
+  link that opens the app on the same device is still there. The code is drawn in the
+  browser; nothing about it is sent anywhere.
+
+### Changed
+- The frontend uses the new `qrcode` package (MIT licence), loaded only when the setup
+  page is opened.
+
+### Upgrading
+- If the admin sees "two-factor login must be set up first" instead of the setup page,
+  the browser is still running the old cached app. Reload the page with the cache
+  cleared (Cmd/Ctrl+Shift+R), or unregister the service worker in the browser's
+  developer tools, and close and reopen an installed copy of the app.
+- No longer listed as missing in 0.5.0: the QR code. Still missing: making new recovery
+  codes without turning two-factor login off, and two-factor login for employees.
+
 ## [0.5.0] – 2026-12-27
 
 Two-factor login, required for the platform admin, and stronger protection of logins.
