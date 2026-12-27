@@ -5,7 +5,7 @@ import i18n from '../i18n'
 export const errorMessage = (error, fallback = i18n.t('common.error')) =>
   error?.response?.data?.error ?? fallback
 
-export const MIN_PASSWORD_LENGTH = 8
+export const MIN_PASSWORD_LENGTH = 10
 
 export const DEFAULT_ACCENT = '#863bff'
 

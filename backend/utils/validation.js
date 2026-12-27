@@ -1,3 +1,5 @@
+const { isCommonPassword } = require('./commonPasswords')
+
 // Parses an ISO timestamp string; returns a Date or null.
 const parseTimestamp = (value) => {
   if (typeof value !== 'string') return null
@@ -40,7 +42,7 @@ const isNonEmptyText = (value, maxLength = 100) =>
   !hasControlCharacters(value)
 
 const USERNAME_PATTERN = /^[a-z0-9._-]{3,32}$/
-const MIN_PASSWORD_LENGTH = 8
+const MIN_PASSWORD_LENGTH = 10
 
 // Languages the app is translated into.
 const LOCALES = ['en', 'fi']
@@ -64,10 +66,18 @@ const barError = ({ name, timezone, opensAt, closesAt, locale, accentColor }) =>
   return null
 }
 
-const passwordError = (password) =>
-  typeof password === 'string' && password.length >= MIN_PASSWORD_LENGTH && password.length <= 200
-    ? null
-    : `password must be at least ${MIN_PASSWORD_LENGTH} characters`
+// Length and a few things that make a password easy to guess; no rules about
+// character types, which only push people to predictable patterns. Applies to
+// new passwords only: existing ones keep working.
+const passwordError = (password) => {
+  if (typeof password !== 'string' || password.length < MIN_PASSWORD_LENGTH || password.length > 200) {
+    return `password must be at least ${MIN_PASSWORD_LENGTH} characters`
+  }
+  if (new Set(password).size < 5 || isCommonPassword(password)) {
+    return 'this password is too easy to guess, please choose another'
+  }
+  return null
+}
 
 // Checks a new account { username, name, password }; returns an error message or null.
 // A plain sanity check; the real test is whether the invitation arrives.

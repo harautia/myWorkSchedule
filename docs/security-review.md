@@ -22,6 +22,7 @@ reviewed when it is.
 | 7 | Session and support tokens were checked without fixing the signing algorithm. | Only HS256 is accepted. |
 | 9 | The login limit counted only failures per address, so a botnet could guess one account's password from many addresses, and someone with their own account could log in between guesses to reset the count. | A second limit of 10 failed logins an hour per account, from any address, and a cap of 60 login attempts per 15 minutes per address, successful or not. |
 | 10 | Logging out only removed the cookie; a copied session token worked for 7 days. | Logging out bumps the account's `session_version`, which ends the session everywhere. A stale cookie can't sign out a newer session. |
+| 11 | Passwords needed only 8 characters, and `password1` was fine. | New passwords need 10 characters and may not be a very common password (a built-in list, also with digits or symbols added) or have fewer than 5 different characters. No character-type rules. Existing passwords keep working. |
 | 8 | Nothing checked dependencies for known vulnerabilities (SEC-05). | CI fails on high or critical advisories in runtime dependencies; Dependabot opens update pull requests weekly. |
 
 ## Reviewed, no change needed
@@ -95,7 +96,7 @@ accepts JSON, so other sites can't send authenticated requests.
 |---|---|---|
 | Postgres row-level security as a second safeguard between bars (SEC-01). | A big change; the application-level checks are tested. | After launch (decided 11.10.2026). |
 | Active-sessions list (sign out one device only). Logout now ends all of an account's sessions. | Needs a session table. | Later (AUTH-06). |
-| scrypt runs with Node's default cost (N = 16384), below OWASP's current recommendation (N = 131072). | Changing it needs the cost stored in each hash so old passwords still work. | Before launch if time allows. |
+| scrypt runs with Node's default cost (N = 16384), below OWASP's current recommendation (N = 131072). | A higher cost makes every login slower and uses about 128 MB each; the production server is too weak for it (decided 27.12.2026). The login limits and the password policy reduce the risk. | Revisit if the server gets more CPU. |
 | Two-factor authentication (AUTH-05; required for platform admins). | Not built yet. | **Before launch for the platform admin.** |
 | The website's build tool (Starlight) depends on a PostCSS version with a moderate advisory (slow parsing of crafted CSS). | Only our own CSS is built, and the site is static. The suggested fix downgrades Starlight. | When Starlight updates; Dependabot will offer it. |
 | The CSP hasn't been tried in every browser. | Tested by headers; the built app has no inline scripts. | Check the browser console once after deploying (sign-up with Turnstile, Stripe redirect, PWA install). |

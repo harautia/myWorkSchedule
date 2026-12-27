@@ -47,3 +47,33 @@ describe('input', () => {
     assert.match(cookie, /SameSite=Lax/)
   })
 })
+
+describe('password policy', () => {
+  const { passwordError } = require('../utils/validation')
+
+  test('needs at least 10 characters', () => {
+    assert.match(passwordError('abc123XYZ'), /at least 10/)
+    assert.match(passwordError(undefined), /at least 10/)
+    assert.strictEqual(passwordError('correct horse'), null)
+  })
+
+  test('refuses common and trivial passwords, also with digits or symbols added', () => {
+    for (const weak of ['password', 'Password1234', 'QWERTYUIOP', 'welcome123!', 'aaaaaaaaaaaa', '1212121212']) {
+      const password = weak.length < 10 ? weak.padEnd(10, '1') : weak
+      assert.match(passwordError(password), /too easy to guess/, password)
+    }
+  })
+
+  test('accepts ordinary passphrases and generated passwords', () => {
+    assert.strictEqual(passwordError('test-password'), null)
+    assert.strictEqual(passwordError('Zk7#mQ2vL9xR4t'), null)
+  })
+
+  test('is enforced when a manager creates an account', async () => {
+    const anna = await loginAs('anna')
+    const account = { name: 'Kalle', username: 'kalle' }
+    const response = await anna.post('/api/employees').send({ ...account, password: 'Password1234' }).expect(400)
+    assert.match(response.body.error, /too easy to guess/)
+    await anna.post('/api/employees').send({ ...account, password: 'Zk7#mQ2vL9xR4t' }).expect(201)
+  })
+})
