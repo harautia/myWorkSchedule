@@ -43,6 +43,22 @@ describe('login', () => {
     await agent.get('/api/me').expect(401)
   })
 
+  test('logout revokes a copy of the session cookie', async () => {
+    const agent = await loginAs('mikko')
+    const login = await api.post('/api/login').send({ login: 'mikko', password: PASSWORD }).expect(200)
+    const copy = login.headers['set-cookie'].map((value) => value.split(';')[0]).join('; ')
+    await api.get('/api/me').set('Cookie', copy).expect(200)
+
+    await api.post('/api/logout').set('Cookie', copy).expect(200)
+    await api.get('/api/me').set('Cookie', copy).expect(401)
+    // Another device is signed out too.
+    await agent.get('/api/me').expect(401)
+    // A stale copy can't sign out a newer session.
+    const fresh = await loginAs('mikko')
+    await api.post('/api/logout').set('Cookie', copy).expect(200)
+    await fresh.get('/api/me').expect(200)
+  })
+
   test('bar data requires login', async () => {
     await api.get('/api/employees').expect(401)
     await api.get('/api/shifts').query({ from: '2026-09-21T00:00:00Z', to: '2026-09-28T00:00:00Z' }).expect(401)
@@ -140,5 +156,20 @@ describe('employeeGroup', () => {
     await mikko.put(`/api/shifts/${data.ownShift.id}`).send({ start: '2026-09-21T09:00:00Z' }).expect(403)
     await mikko.delete(`/api/shifts/${data.ownShift.id}`).expect(403)
     await mikko.put('/api/day-orders/2026-09-21').send({ order: [data.mikko.id] }).expect(403)
+  })
+})
+
+// Last: it uses up this account's failed tries for the next hour.
+describe('per-account login limit', () => {
+  test('too many failed logins to one account stop even a correct password, from any address', async () => {
+    let status = 401
+    for (let attempt = 0; attempt < 12 && status !== 429; attempt += 1) {
+      status = (await api.post('/api/login').set('X-Forwarded-For', `10.0.0.${attempt + 1}`)
+        .send({ login: 'Mikko ', password: 'wrong-password' })).status
+    }
+    assert.strictEqual(status, 429)
+    await api.post('/api/login').set('X-Forwarded-For', '10.9.9.9').send({ login: 'mikko', password: PASSWORD }).expect(429)
+    // Other accounts are unaffected.
+    await api.post('/api/login').set('X-Forwarded-For', '10.9.9.9').send({ login: 'anna', password: PASSWORD }).expect(200)
   })
 })

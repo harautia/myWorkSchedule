@@ -18,6 +18,38 @@ const loginLimiter = rateLimit({
   message: { error: 'too many login attempts, please try again later' }
 })
 
+// Failed logins per account, from any address: the IP limit above doesn't stop
+// a botnet or rotating proxies guessing one account's password. Counts only
+// failures, so a user who logs in correctly isn't affected; the key is the
+// account named in the request, so it can't be reset by logging in elsewhere.
+const loginAccountLimiter = rateLimit({
+  windowMs: 60 * 60 * 1000,
+  max: 10,
+  standardHeaders: true,
+  legacyHeaders: false,
+  skipSuccessfulRequests: true,
+  keyGenerator: (request) => {
+    const login = request.body?.login ?? request.body?.username
+    return typeof login === 'string' && login.trim() ? `account:${login.trim().toLowerCase()}` : `ip:${request.ip}`
+  },
+  validate: { keyGeneratorIpFallback: false },
+  handler: limited('loginAccount'),
+  message: { error: 'too many login attempts, please try again later' }
+})
+
+// All login attempts from one address, successful or not. The failure limit
+// above forgives successes, so without this someone with their own account
+// could log in between guesses at other accounts and never be stopped.
+const loginAttemptLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 60,
+  standardHeaders: true,
+  legacyHeaders: false,
+  skip: () => process.env.NODE_ENV === 'test',
+  handler: limited('loginAttempts'),
+  message: { error: 'too many login attempts, please try again later' }
+})
+
 // Password reset requests and invitation links: each request may send an email
 // or try a token, so allow only a few per address.
 const accountLinkLimiter = rateLimit({
@@ -54,4 +86,4 @@ const inviteLimiter = rateLimit({
   message: { error: 'too many invitations at once, please try again later' }
 })
 
-module.exports = { loginLimiter, accountLinkLimiter, signupLimiter, inviteLimiter }
+module.exports = { loginLimiter, loginAccountLimiter, loginAttemptLimiter, accountLinkLimiter, signupLimiter, inviteLimiter }

@@ -201,6 +201,10 @@ const update = async (id, { name, email, passwordHash }, conn = db) => {
   if (Object.keys(changes).length) await conn('users').where({ id }).update(changes)
 }
 
+// Invalidates every session of the user (logout). Only when `version` is still
+// the current one, so a stale copy of a cookie can't sign the user out again.
+const revokeSessions = (id, version) => db('users').where({ id, session_version: version }).increment('session_version', 1)
+
 // Marks the email verified, if it is still the account's email.
 const markEmailVerified = (id, email, conn = db) =>
   conn('users').where({ id, email }).update({ email_verified_at: conn.fn.now() })
@@ -248,6 +252,7 @@ module.exports = {
   getSessionUser,
   getById,
   markSeen,
+  revokeSessions,
   accountsByEmployee,
   findByEmployee,
   employeeHasAccount,

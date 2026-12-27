@@ -21,6 +21,17 @@ const startSession = (response, user) => {
   response.cookie(SESSION_COOKIE, token, { ...cookieOptions, maxAge: SESSION_MAX_AGE_MS })
 }
 
+// The verified contents of the request's session cookie, or null.
+const sessionPayload = (request) => {
+  const token = request.cookies?.[SESSION_COOKIE]
+  if (!token) return null
+  try {
+    return jwt.verify(token, config.SESSION_SECRET, { algorithms: ['HS256'] })
+  } catch {
+    return null
+  }
+}
+
 const endSession = (response) => response.clearCookie(SESSION_COOKIE, cookieOptions)
 
-module.exports = { SESSION_COOKIE, startSession, endSession }
+module.exports = { SESSION_COOKIE, startSession, endSession, sessionPayload }

@@ -1,9 +1,9 @@
 const Users = require('../models/users')
 const { verifyPassword } = require('../utils/passwords')
-const { loginLimiter } = require('../utils/rateLimiter')
+const { loginLimiter, loginAccountLimiter, loginAttemptLimiter } = require('../utils/rateLimiter')
 const { requireAuth } = require('../utils/middleware')
 const events = require('../utils/events')
-const { startSession, endSession } = require('../utils/session')
+const { startSession, endSession, sessionPayload } = require('../utils/session')
 
 const authRouter = require('express').Router()
 
@@ -13,7 +13,7 @@ const DUMMY_HASH = 'scrypt$00000000000000000000000000000000$' + '0'.repeat(128)
 
 // { login, password }: login is an email address or a username. The older
 // field name `username` still works.
-authRouter.post('/login', loginLimiter, async (request, response) => {
+authRouter.post('/login', loginAttemptLimiter, loginLimiter, loginAccountLimiter, async (request, response) => {
   const login = request.body.login ?? request.body.username
   const { password } = request.body
   if (typeof login !== 'string' || !login.trim() || typeof password !== 'string') {
@@ -37,7 +37,12 @@ authRouter.post('/login', loginLimiter, async (request, response) => {
   response.json(await Users.getById(row.id))
 })
 
-authRouter.post('/logout', (request, response) => {
+// Ends the session for good: a copy of the cookie stops working too, on every
+// device, because the account's session_version is bumped. Needs no login, so a
+// user whose cookie has expired can still clear it.
+authRouter.post('/logout', async (request, response) => {
+  const payload = sessionPayload(request)
+  if (payload) await Users.revokeSessions(payload.userId, payload.sessionVersion)
   endSession(response)
   response.json({ ok: true })
 })
