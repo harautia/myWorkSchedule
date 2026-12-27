@@ -16,7 +16,11 @@ const { SESSION_COOKIE } = require('./session')
 // Verifies the session cookie and loads the user (with groups) into
 // request.user. Loading from the database on every request means group
 // changes take effect immediately, not only after the next login.
-const requireAuth = async (request, response, next) => {
+//
+// A platform admin who hasn't set up two-factor login yet is refused
+// everywhere except the routes that use requireSessionOnly (the setup itself
+// and /api/me), so the setup is the only thing a stolen password would reach.
+const authenticate = ({ allowWithoutTwoFactor }) => async (request, response, next) => {
   const token = request.cookies?.[SESSION_COOKIE]
   if (!token) return response.status(401).json({ error: 'not authenticated' })
 
@@ -34,12 +38,19 @@ const requireAuth = async (request, response, next) => {
   }
 
   const { sessionVersion, lastSeenAt, ...user } = sessionUser
+  user.twoFactorRequired = config.REQUIRE_ADMIN_2FA && user.groups.includes(ADMIN)
+  if (user.twoFactorRequired && !user.twoFactorEnabled && !allowWithoutTwoFactor) {
+    return response.status(403).json({ error: 'two-factor login must be set up first', twoFactorSetupRequired: true })
+  }
   request.user = await withSupport(request, user)
   if (!request.user.supportMode) {
     Users.markSeen(user.id, lastSeenAt).catch((error) => logger.forRequest(request).error({ err: error, userId: user.id }, 'updating last_seen_at failed'))
   }
   next()
 }
+
+const requireAuth = authenticate({ allowWithoutTwoFactor: false })
+const requireSessionOnly = authenticate({ allowWithoutTwoFactor: true })
 
 // An admin in support mode sees the supported bar as a manager would, and
 // can't change anything there (readOnlyInSupport).
@@ -166,6 +177,7 @@ const errorHandler = async (error, request, response, next) => {
 module.exports = {
   SESSION_COOKIE,
   requireAuth,
+  requireSessionOnly,
   requireGroup,
   readOnlyInSupport,
   requireSubscription,

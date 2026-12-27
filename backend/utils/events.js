@@ -13,6 +13,7 @@ const RETENTION_DAYS = 90
 const EVENT_ACTIONS = [
   'auth.login_failed',
   'auth.rate_limited',
+  'auth.2fa_failed',
   'error.unhandled',
   'job.failed',
   'email.failed',

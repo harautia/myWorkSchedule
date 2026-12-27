@@ -65,6 +65,18 @@ docker compose exec app npm run create-admin -- --username admin --name "Your Na
 You're asked for the password twice; it isn't shown while you type. The admin manages
 the installation: bars and their managers.
 
+The first time the admin logs in, the app asks to set up two-factor login with an
+authenticator app (Google Authenticator, Aegis, 1Password and others), and nothing else
+works until it is done. Keep the recovery codes it shows. If both the phone and the codes
+are lost, turn it off from the server and set it up again:
+
+```bash
+docker compose exec app npm run reset-2fa -- --username admin
+```
+
+Changing `SESSION_SECRET` also makes stored two-factor secrets unreadable; reset them the
+same way.
+
 ## 5. Add HTTPS with a reverse proxy
 
 The app only listens on the server itself; a reverse proxy in front of it handles HTTPS.

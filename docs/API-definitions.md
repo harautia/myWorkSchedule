@@ -48,7 +48,7 @@ Logging in sets a signed session token in an `httpOnly` cookie called `session`.
 cookie with every request that needs a login. There are no API keys or bearer tokens.
 
 - A session lasts 7 days from login.
-- Changing the account's password ends all its earlier sessions.
+- Changing the account's password, or logging out, ends all its earlier sessions (on every device).
 - In production the cookie is sent over HTTPS only, unless `COOKIE_SECURE` is turned off.
 
 ### Roles
@@ -117,11 +117,13 @@ Use the status code, not the message text, to decide what to do: messages may ch
 
 ## 4. Rate limits
 
-Limits are counted per IP address. Endpoints on the same row share one limit.
+Limits are counted per IP address, unless the row says otherwise. Endpoints on the same row share one limit.
 
 | Endpoints | Limit |
 | --- | --- |
-| `POST /api/login` | 10 failed attempts in 15 minutes |
+| `POST /api/login`, `POST /api/login/2fa` | 10 failed attempts in 15 minutes, and 60 attempts of any kind in 15 minutes |
+| `POST /api/login` | 10 failed attempts an hour for one account (the login in the body), from any address |
+| `POST /api/login/2fa`, `POST /api/2fa/enable`, `POST /api/2fa/disable` | 5 wrong codes in 15 minutes for one account, from any address |
 | `/api/invites/*`, `/api/password-reset*`, `/api/verify-email*` | 20 requests in 15 minutes |
 | `POST /api/signup` | 5 requests an hour |
 | `POST /api/employees`, `POST /api/employees/:employeeId/invite` | 50 requests an hour |
@@ -147,6 +149,8 @@ The logged-in user.
 | `organizationId` | integer or null | The organization the bar belongs to |
 | `employeeId` | integer or null | The user's entry on the schedule |
 | `emailVerified` | boolean | Also true when the account has no email |
+| `twoFactorEnabled` | boolean | The account uses two-factor login |
+| `twoFactorRequired` | boolean | True for platform admins: they must turn it on |
 | `subscriptionStatus` | string or null | See [Subscription access](#subscription-access-hosted-service-only) |
 | `supportMode` | boolean | Only present, and true, in support mode |
 
@@ -249,8 +253,13 @@ the database can't be reached. Use it for uptime monitoring.
 | Method | Path | Access | Description |
 | --- | --- | --- | --- |
 | POST | `/api/login` | Public | Logs in |
-| POST | `/api/logout` | Public | Logs out |
+| POST | `/api/login/2fa` | Public | Second step of a login with two-factor login |
+| POST | `/api/logout` | Public | Logs out, on every device |
 | GET | `/api/me` | Logged in | Returns the logged-in [User](#user) |
+| GET | `/api/2fa` | Logged in | Two-factor status: `{ enabled, required, recoveryCodesLeft }` |
+| POST | `/api/2fa/setup` | Logged in | Starts the setup; returns `{ secret, otpauthUrl }` |
+| POST | `/api/2fa/enable` | Logged in | Confirms the setup with `{ code }`; returns `{ recoveryCodes }` |
+| POST | `/api/2fa/disable` | Logged in | Turns it off with `{ password, code }`; not for admins |
 | POST | `/api/signup` | Public | Creates an organization, a bar and its owner |
 | POST | `/api/verify-email` | Public | Confirms an email address |
 | POST | `/api/verify-email/resend` | Logged in | Sends a new confirmation link |
@@ -267,9 +276,37 @@ name `username` also works.
 Returns the [User](#user) and sets the session cookie. Wrong details answer `401`, without
 saying which one was wrong.
 
+If the account uses two-factor login, the password alone is not enough: the answer is
+`{ twoFactorRequired: true }`, no session is started, and a short-lived (5 minutes) cookie
+`login_challenge` is set. Send the code to `POST /api/login/2fa`.
+
+### `POST /api/login/2fa`
+
+Body: `{ code }`: the 6-digit code from the authenticator app, or a recovery code
+(`xxxxx-xxxxx`). Needs the `login_challenge` cookie from `POST /api/login`. Returns the
+[User](#user) and sets the session cookie. A wrong code answers `401`; an expired or missing
+challenge answers `401` with "the login has expired". A code works once, and so does a recovery
+code.
+
 ### `POST /api/logout`
 
-Clears the session cookie and returns `{ ok: true }`.
+Clears the session cookie, ends all the account's sessions (a copied cookie stops working
+too) and returns `{ ok: true }`.
+
+### Two-factor login (`/api/2fa`)
+
+Works for any logged-in account; it is **required for platform admins**. Until an admin has
+turned it on, every other endpoint (except `/api/me` and `/api/logout`) answers `403` with
+`{ error, twoFactorSetupRequired: true }`.
+
+- `POST /api/2fa/setup` stores a new secret that isn't active yet and returns it as `secret`
+  (base32) and as an `otpauthUrl` for authenticator apps. `409` if it is already on.
+- `POST /api/2fa/enable` with `{ code }` checks a code from the app, turns it on and returns
+  `{ recoveryCodes }`: eight single-use codes, shown only this once.
+- `POST /api/2fa/disable` with `{ password, code }` (the code may be a recovery code) turns it
+  off, ends the other sessions and keeps this one. `403` for admins, `401` for wrong details.
+
+The [User](#user) has `twoFactorEnabled` and `twoFactorRequired`.
 
 ### `POST /api/signup`
 
@@ -637,7 +674,7 @@ With the database down `database.ok` is `false` and the two counts are `null`.
 `{ id, action, actorName, barId, barName, details, createdAt }`. `?action=` filters by one action
 or, with a trailing dot (`auth.`), a family; `?limit=` is 1–100 (default 50); `?before=` is the
 `nextBefore` of the previous page (`null` on the last page). Besides the audit actions above:
-`auth.login_failed`, `auth.rate_limited`, `error.unhandled`, `job.failed`, `email.failed` and
+`auth.login_failed`, `auth.rate_limited`, `auth.2fa_failed`, `error.unhandled`, `job.failed`, `email.failed` and
 `stripe.webhook_failed`. These are deleted after 90 days.
 
 ### Managers

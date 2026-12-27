@@ -14,7 +14,8 @@
       "settings": "Bar settings",
       "bars": "Bars",
       "billing": "Billing",
-      "service": "Service"
+      "service": "Service",
+      "security": "Security"
     }
   },
   "login": {
@@ -466,7 +467,30 @@
       "error.unhandled": "Server error: {{message}}",
       "job.failed": "Background job {{job}} failed: {{message}}",
       "email.failed": "Sending email failed: {{message}}",
-      "stripe.webhook_failed": "Stripe webhook problem ({{reason}}): {{message}}"
+      "stripe.webhook_failed": "Stripe webhook problem ({{reason}}): {{message}}",
+      "auth.2fa_failed": "Wrong two-factor code ({{during}})"
     }
+  },
+  "twoFactor": {
+    "title": "Two-factor login",
+    "required": "Two-factor login is required for administrators. Set it up to continue.",
+    "off": "Two-factor login is off.",
+    "intro": "With two-factor login, a password isn't enough: you also enter a code from an authenticator app on your phone (for example Google Authenticator, Microsoft Authenticator, Aegis or 1Password).",
+    "start": "Set up",
+    "step1": "In your authenticator app, add an account with this key (choose \"enter a setup key\", time based):",
+    "openApp": "Or open it directly in an app on this device",
+    "step2": "Then enter the 6-digit code the app shows.",
+    "code": "Code",
+    "confirm": "Turn on",
+    "on": "Two-factor login is on. {{count}} recovery codes left.",
+    "disableHint": "To turn it off, enter your password and a current code (or a recovery code).",
+    "disable": "Turn off",
+    "cantDisable": "Administrators can't turn it off.",
+    "recoveryTitle": "Your recovery codes",
+    "recoveryHint": "Keep these somewhere safe, for example in a password manager. Each works once if you lose your phone. They are shown only now.",
+    "saved": "I have saved them",
+    "loginTitle": "Two-factor login",
+    "loginHint": "Enter the 6-digit code from your authenticator app, or a recovery code.",
+    "verify": "Log in"
   }
 }

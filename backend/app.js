@@ -7,6 +7,7 @@ const { resolveBar } = require('./utils/tenant')
 const { ADMIN, MANAGER, EMPLOYEE } = require('./utils/groups')
 const systemRouter = require('./controllers/system')
 const authRouter = require('./controllers/auth')
+const twoFactorRouter = require('./controllers/twoFactor')
 const accountLinksRouter = require('./controllers/accountLinks')
 const signupRouter = require('./controllers/signup')
 const billingRouter = require('./controllers/billing')
@@ -63,6 +64,9 @@ app.use('/api', systemRouter)
 
 // /api/login, /api/logout and /api/me
 app.use('/api', authRouter)
+
+// Setting up two-factor login
+app.use('/api/2fa', twoFactorRouter)
 
 // /api/invites/:token and /api/password-reset, public (links sent by email)
 app.use('/api', accountLinksRouter)

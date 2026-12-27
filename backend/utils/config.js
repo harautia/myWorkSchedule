@@ -81,6 +81,11 @@ const EMAIL_FROM = env.EMAIL_FROM || ''
 // When empty, the address the request came to is used.
 const APP_URL = (env.APP_URL || '').replace(/\/+$/, '')
 
+// Platform admins must use two-factor login (spec AUTH-05): until it is set up,
+// an admin's session can only reach the two-factor setup. Not a setting on
+// purpose, so an installation can't switch it off by mistake; only tests change it.
+const REQUIRE_ADMIN_2FA = true
+
 const PLACEHOLDER_SECRET = 'replace-with-a-long-random-string'
 const MIN_SECRET_LENGTH = 32
 
@@ -132,6 +137,7 @@ module.exports = {
   DELETE_AFTER_DAYS,
   MIGRATE_ON_START,
   COOKIE_SECURE,
+  REQUIRE_ADMIN_2FA,
   APP_INFO,
   SMTP_URL,
   EMAIL_FROM,

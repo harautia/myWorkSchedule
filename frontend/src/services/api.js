@@ -12,7 +12,7 @@ api.interceptors.response.use(
   (response) => response,
   (error) => {
     const url = error.config?.url ?? ''
-    if (error.response?.status === 401 && url !== '/login' && url !== '/me' && onUnauthorized) {
+    if (error.response?.status === 401 && url !== '/login' && url !== '/login/2fa' && url !== '/me' && onUnauthorized) {
       onUnauthorized()
     }
     return Promise.reject(error)

@@ -13,6 +13,7 @@ import LoginPage from './components/LoginPage'
 import OnboardingChecklist from './components/OnboardingChecklist'
 import ResetPasswordPage from './components/ResetPasswordPage'
 import SchedulePage from './components/SchedulePage'
+import TwoFactorPage from './components/TwoFactorPage'
 import SignupPage from './components/SignupPage'
 import VerifyEmailBanner from './components/VerifyEmailBanner'
 import VerifyEmailPage from './components/VerifyEmailPage'
@@ -177,6 +178,24 @@ const App = () => {
     )
   }
 
+  // An admin must set up two-factor login before anything else works.
+  if (user.twoFactorRequired && !user.twoFactorEnabled) {
+    return (
+      <div>
+        <header className="app-header">
+          <img src="/App-logo.png" alt="" width="32" height="32" />
+          <h1>{t('app.titleNoBar')}</h1>
+          <div className="user-menu">
+            <span className="user-name">{user.name}</span>
+            <button type="button" className="btn btn-nav" onClick={handleLogout}>{t('app.logout')}</button>
+          </div>
+        </header>
+        <TwoFactorPage forced onChanged={refreshUser} />
+        <AppFooter info={appInfo} />
+      </div>
+    )
+  }
+
   if (user.barId && loadedBar.forBarId !== user.barId) return <div className="app-loading">{t('app.loading')}</div>
 
   const pages = pagesFor(user)
@@ -247,6 +266,7 @@ const App = () => {
       {activePage === 'billing' && <BillingPage key={user.subscriptionStatus} />}
       {activePage === 'bars' && <BarsPage hosted={appInfo?.deploymentMode === 'hosted'} onSupport={handleSupport} />}
       {activePage === 'service' && <ServicePage />}
+      {activePage === 'security' && <TwoFactorPage onChanged={refreshUser} />}
       {!activePage && (user.barId && subscriptionAccess(user) === 'billing_only'
         ? <SubscriptionInactive />
         : <p className="page-note">{t('app.noPages')}</p>)}
