@@ -27,6 +27,7 @@ const toUser = (row) => ({
   employeeId: row.employee_id ?? null,
   // An account without email has nothing to verify.
   emailVerified: !row.email || Boolean(row.email_verified_at),
+  twoFactorEnabled: Boolean(row.totp_enabled_at),
   // The organization's subscription on the hosted service; null when
   // self-hosting (and for bars the platform admin created).
   subscriptionStatus: row.subscription_status ?? null
@@ -54,6 +55,8 @@ const findByLogin = (login) => {
   const value = login.trim().toLowerCase()
   return db('users').where(value.includes('@') ? { email: value } : { username: value }).first()
 }
+
+const findById = (id) => db('users').where({ id }).first()
 
 const findByEmail = (email) => db('users').where({ email: email.trim().toLowerCase() }).first()
 
@@ -201,6 +204,50 @@ const update = async (id, { name, email, passwordHash }, conn = db) => {
   if (Object.keys(changes).length) await conn('users').where({ id }).update(changes)
 }
 
+// Invalidates every session of the user (logout). Only when `version` is still
+// the current one, so a stale copy of a cookie can't sign the user out again.
+const revokeSessions = (id, version) => db('users').where({ id, session_version: version }).increment('session_version', 1)
+
+// --- Two-factor login (utils/totp.js) ---
+
+const twoFactorOf = (id) =>
+  db('users').where({ id }).first('totp_secret', 'totp_enabled_at', 'totp_last_step', 'totp_recovery_hashes')
+
+// Stores a new secret that isn't active until confirmed with a code.
+const startTwoFactor = (id, encryptedSecret) =>
+  db('users').where({ id }).whereNull('totp_enabled_at').update({
+    totp_secret: encryptedSecret, totp_last_step: null, totp_recovery_hashes: JSON.stringify([])
+  })
+
+const enableTwoFactor = (id, step, recoveryHashes) =>
+  db('users').where({ id }).whereNull('totp_enabled_at').update({
+    totp_enabled_at: db.fn.now(), totp_last_step: step, totp_recovery_hashes: JSON.stringify(recoveryHashes)
+  })
+
+// Turns it off, and ends the account's sessions.
+const clearTwoFactor = (id) =>
+  db('users').where({ id }).update({
+    totp_secret: null, totp_enabled_at: null, totp_last_step: null, totp_recovery_hashes: JSON.stringify([]),
+    session_version: db.raw('session_version + 1')
+  })
+
+// Accepts the step only if it is newer than the last one used, so a code
+// works once. True when accepted.
+const useTwoFactorStep = async (id, step) =>
+  (await db('users').where({ id }).andWhere((q) => q.whereNull('totp_last_step').orWhere('totp_last_step', '<', step))
+    .update({ totp_last_step: step })) === 1
+
+// Uses up a recovery code (its hash). True when it was there.
+const useRecoveryCode = async (id, hash) => {
+  const row = await db('users').where({ id }).first('totp_recovery_hashes')
+  const hashes = row?.totp_recovery_hashes ?? []
+  if (!hashes.includes(hash)) return false
+  const left = hashes.filter((value) => value !== hash)
+  // Only if nobody used it in between.
+  return (await db('users').where({ id }).whereRaw('totp_recovery_hashes = ?::jsonb', [JSON.stringify(hashes)])
+    .update({ totp_recovery_hashes: JSON.stringify(left) })) === 1
+}
+
 // Marks the email verified, if it is still the account's email.
 const markEmailVerified = (id, email, conn = db) =>
   conn('users').where({ id, email }).update({ email_verified_at: conn.fn.now() })
@@ -242,12 +289,20 @@ module.exports = {
   findByUsername,
   findByLogin,
   findByEmail,
+  findById,
   emailTaken,
   usernameTaken,
   findUsernameOwner,
   getSessionUser,
   getById,
   markSeen,
+  revokeSessions,
+  twoFactorOf,
+  startTwoFactor,
+  enableTwoFactor,
+  clearTwoFactor,
+  useTwoFactorStep,
+  useRecoveryCode,
   accountsByEmployee,
   findByEmployee,
   employeeHasAccount,

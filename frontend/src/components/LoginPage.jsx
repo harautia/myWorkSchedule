@@ -14,6 +14,9 @@ const LoginPage = ({ onLogin, emailEnabled, onSignup }) => {
   const [notice, setNotice] = useState(null)
   const [error, setError] = useState(null)
   const [submitting, setSubmitting] = useState(false)
+  // After the password, an account with two-factor login asks for a code.
+  const [needsCode, setNeedsCode] = useState(false)
+  const [code, setCode] = useState('')
 
   const handleSubmit = async (event) => {
     event.preventDefault()
@@ -21,9 +24,31 @@ const LoginPage = ({ onLogin, emailEnabled, onSignup }) => {
     setError(null)
     try {
       const user = await authService.login(login.trim(), password)
+      if (user.twoFactorRequired) {
+        setNeedsCode(true)
+        setSubmitting(false)
+        return
+      }
       onLogin(user)
     } catch (err) {
       setError(err.response?.data?.error ?? t('login.failed'))
+      setSubmitting(false)
+    }
+  }
+
+  const handleCode = async (event) => {
+    event.preventDefault()
+    setSubmitting(true)
+    setError(null)
+    try {
+      onLogin(await authService.loginWithCode(code.trim()))
+    } catch (err) {
+      setError(err.response?.data?.error ?? t('login.failed'))
+      // A login that has expired starts again from the password.
+      if (err.response?.status === 401 && /expired/.test(err.response.data?.error ?? '')) {
+        setNeedsCode(false)
+        setPassword('')
+      }
       setSubmitting(false)
     }
   }
@@ -40,6 +65,36 @@ const LoginPage = ({ onLogin, emailEnabled, onSignup }) => {
       setError(err.response?.data?.error ?? t('common.error'))
     }
     setSubmitting(false)
+  }
+
+  if (needsCode) {
+    return (
+      <main className="login-page">
+        <form className="login-card" onSubmit={handleCode} aria-label={t('twoFactor.loginTitle')}>
+          <img src="/App-logo.png" alt="" width="48" height="48" />
+          <h1>{t('twoFactor.loginTitle')}</h1>
+          <p className="field-hint">{t('twoFactor.loginHint')}</p>
+          <label className="form-field">
+            {t('twoFactor.code')}
+            <input
+              value={code}
+              onChange={(e) => setCode(e.target.value)}
+              inputMode="text"
+              autoComplete="one-time-code"
+              autoFocus
+              required
+            />
+          </label>
+          {error && <p className="form-error" role="alert">{error}</p>}
+          <button type="submit" className="btn btn-primary" disabled={submitting}>
+            {t('twoFactor.verify')}
+          </button>
+          <button type="button" className="link-button" onClick={() => { setNeedsCode(false); setPassword(''); setCode(''); setError(null) }}>
+            {t('links.toLogin')}
+          </button>
+        </form>
+      </main>
+    )
   }
 
   if (forgotten) {

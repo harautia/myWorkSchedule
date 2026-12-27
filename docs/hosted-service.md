@@ -123,7 +123,7 @@ free; use this for your own test bars or for partners.
       database is down), and a look at the admin's Service page after each deploy (errors,
       failed jobs, Stripe webhooks). The server log is JSON on stdout; ship it to a log
       service if the host offers one.
-- [ ] Two-factor login for the platform admin (spec AUTH-05; see `docs/security-review.md`).
+- [x] Two-factor login for the platform admin (spec AUTH-05; done, see `docs/security-review.md`).
 - [ ] After deploying, open the app with the browser's console showing and check that the
       Content Security Policy blocks nothing: sign-up with Turnstile, Stripe Checkout and
       back, installing the PWA.

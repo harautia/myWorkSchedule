@@ -20,6 +20,10 @@ reviewed when it is.
 | 5 | The request log wrote every request body, with names and emails, also in production; reset and verification tokens were logged too. | Bodies are only logged outside production, and passwords and tokens never. |
 | 6 | Sending invitations had no rate limit (SEC-02). | At most 50 invitations an hour from one address. |
 | 7 | Session and support tokens were checked without fixing the signing algorithm. | Only HS256 is accepted. |
+| 9 | The login limit counted only failures per address, so a botnet could guess one account's password from many addresses, and someone with their own account could log in between guesses to reset the count. | A second limit of 10 failed logins an hour per account, from any address, and a cap of 60 login attempts per 15 minutes per address, successful or not. |
+| 10 | Logging out only removed the cookie; a copied session token worked for 7 days. | Logging out bumps the account's `session_version`, which ends the session everywhere. A stale cookie can't sign out a newer session. |
+| 11 | Passwords needed only 8 characters, and `password1` was fine. | New passwords need 10 characters and may not be a very common password (a built-in list, also with digits or symbols added) or have fewer than 5 different characters. No character-type rules. Existing passwords keep working. |
+| 12 | The platform admin, who can open any bar in support mode, needed only a password (AUTH-05). | Two-factor login with an authenticator app (TOTP, RFC 6238) and single-use recovery codes. Required for admins: until it is set up, an admin's session reaches nothing but the setup. Optional for managers. Secrets are stored encrypted (AES-256-GCM, key from `SESSION_SECRET`), a code works once, wrong codes are limited to 5 per 15 minutes per account, and failures are logged. Lost phone and codes: `npm run reset-2fa` on the server. |
 | 8 | Nothing checked dependencies for known vulnerabilities (SEC-05). | CI fails on high or critical advisories in runtime dependencies; Dependabot opens update pull requests weekly. |
 
 ## Reviewed, no change needed
@@ -92,8 +96,8 @@ accepts JSON, so other sites can't send authenticated requests.
 | Item | Why | When |
 |---|---|---|
 | Postgres row-level security as a second safeguard between bars (SEC-01). | A big change; the application-level checks are tested. | After launch (decided 11.10.2026). |
-| Logging out only removes the cookie; a copied session token works until it expires (7 days) or the password changes. | Low risk with an `HttpOnly` cookie. Fix with a session table or by bumping `session_version` on logout. | Later (AUTH-06, active sessions). |
-| scrypt runs with Node's default cost (N = 16384), below OWASP's current recommendation (N = 131072). | Changing it needs the cost stored in each hash so old passwords still work. | Before launch if time allows. |
-| Two-factor authentication (AUTH-05; required for platform admins). | Not built yet. | **Before launch for the platform admin.** |
+| Active-sessions list (sign out one device only). Logout now ends all of an account's sessions. | Needs a session table. | Later (AUTH-06). |
+| scrypt runs with Node's default cost (N = 16384), below OWASP's current recommendation (N = 131072). | A higher cost makes every login slower and uses about 128 MB each; the production server is too weak for it (decided 27.12.2026). The login limits and the password policy reduce the risk. | Revisit if the server gets more CPU. |
+| Two-factor login has no QR code (the key is typed into the app), no way to make new recovery codes without turning it off, and isn't offered to employees. | Admin-only audience for now; the required part is done. | Later. |
 | The website's build tool (Starlight) depends on a PostCSS version with a moderate advisory (slow parsing of crafted CSS). | Only our own CSS is built, and the site is static. The suggested fix downgrades Starlight. | When Starlight updates; Dependabot will offer it. |
 | The CSP hasn't been tried in every browser. | Tested by headers; the built app has no inline scripts. | Check the browser console once after deploying (sign-up with Turnstile, Stripe redirect, PWA install). |

@@ -5,6 +5,9 @@ const supertest = require('supertest')
 // default since v19) a pooled connection could reach an old server whose port
 // was reused, mixing up responses between tests now and then.
 http.globalAgent = new http.Agent({ keepAlive: false })
+const config = require('../utils/config')
+// Most tests log in as the admin with just a password; the two-factor tests turn this on.
+config.REQUIRE_ADMIN_2FA = false
 const app = require('../app')
 const db = require('../db/db')
 const { hashPassword } = require('../utils/passwords')

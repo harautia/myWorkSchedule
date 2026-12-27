@@ -14,7 +14,8 @@
       "settings": "Baarin asetukset",
       "bars": "Baarit",
       "billing": "Laskutus",
-      "service": "Palvelu"
+      "service": "Palvelu",
+      "security": "Turvallisuus"
     }
   },
   "login": {
@@ -466,7 +467,30 @@
       "error.unhandled": "Palvelinvirhe: {{message}}",
       "job.failed": "Taustatehtävä {{job}} epäonnistui: {{message}}",
       "email.failed": "Sähköpostin lähetys epäonnistui: {{message}}",
-      "stripe.webhook_failed": "Stripen webhook-ongelma ({{reason}}): {{message}}"
+      "stripe.webhook_failed": "Stripen webhook-ongelma ({{reason}}): {{message}}",
+      "auth.2fa_failed": "Väärä kaksivaiheisen kirjautumisen koodi ({{during}})"
     }
+  },
+  "twoFactor": {
+    "title": "Kaksivaiheinen kirjautuminen",
+    "required": "Kaksivaiheinen kirjautuminen on pakollinen ylläpitäjille. Ota se käyttöön jatkaaksesi.",
+    "off": "Kaksivaiheinen kirjautuminen ei ole käytössä.",
+    "intro": "Kaksivaiheisessa kirjautumisessa salasana ei riitä: syötät myös puhelimesi todennussovelluksen (esim. Google Authenticator, Microsoft Authenticator, Aegis tai 1Password) näyttämän koodin.",
+    "start": "Ota käyttöön",
+    "step1": "Lisää todennussovellukseen tili tällä avaimella (valitse \"syötä asetusavain\", aikaperusteinen):",
+    "openApp": "Tai avaa se suoraan tämän laitteen sovelluksessa",
+    "step2": "Syötä sitten sovelluksen näyttämä 6-numeroinen koodi.",
+    "code": "Koodi",
+    "confirm": "Ota käyttöön",
+    "on": "Kaksivaiheinen kirjautuminen on käytössä. Palautuskoodeja jäljellä: {{count}}.",
+    "disableHint": "Poista käytöstä antamalla salasanasi ja voimassa oleva koodi (tai palautuskoodi).",
+    "disable": "Poista käytöstä",
+    "cantDisable": "Ylläpitäjät eivät voi poistaa sitä käytöstä.",
+    "recoveryTitle": "Palautuskoodisi",
+    "recoveryHint": "Säilytä nämä turvallisessa paikassa, esimerkiksi salasanahallinnassa. Kukin toimii kerran, jos menetät puhelimesi. Ne näytetään vain nyt.",
+    "saved": "Olen tallentanut ne",
+    "loginTitle": "Kaksivaiheinen kirjautuminen",
+    "loginHint": "Syötä todennussovelluksen 6-numeroinen koodi tai palautuskoodi.",
+    "verify": "Kirjaudu"
   }
 }

@@ -35,5 +35,7 @@ export const pagesFor = (user) => {
   }
   if (managesBilling(user)) pages.push('billing')
   if (inGroup(user, ADMIN)) pages.push('bars', 'service')
+  // Two-factor login is for managers and admins (not shown while supporting a bar).
+  if (inGroup(user, ADMIN, MANAGER) && !user.supportMode) pages.push('security')
   return pages
 }

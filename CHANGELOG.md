@@ -6,6 +6,74 @@ breaking changes, which are always described under **Upgrading**.
 
 ## [Unreleased]
 
+## [0.5.0] – 2026-12-27
+
+Two-factor login, required for the platform admin, and stronger protection of logins.
+One database migration (new columns for two-factor login): upgrade by pulling the new
+image. **The platform admin must set up two-factor login at the next login**, see
+Upgrading.
+
+### Added
+- **Two-factor login** with an authenticator app (Google Authenticator, Microsoft
+  Authenticator, Aegis, 1Password and others; standard TOTP, 6 digits, 30 seconds). After
+  the password, the login asks for the code. It is **required for the platform admin**,
+  who can't turn it off, and optional for owners and managers, who manage it on the new
+  **Security** page. A code can be used only once.
+- **Recovery codes:** setting it up shows eight single-use codes, once. Each works in place
+  of the app code if the phone is lost.
+- **`npm run reset-2fa -- --username <name>`** turns two-factor login off for an account
+  that lost both its phone and its recovery codes, and ends the account's sessions. In
+  Docker: `docker compose exec app npm run reset-2fa -- --username <name>`.
+- New API endpoints `POST /api/login/2fa`, `GET /api/2fa`, `POST /api/2fa/setup`,
+  `POST /api/2fa/enable` and `POST /api/2fa/disable`. The user object has the new fields
+  `twoFactorEnabled` and `twoFactorRequired`; `POST /api/login` answers
+  `{ twoFactorRequired: true }` for an account that must send a code. See the
+  [API reference](docs/API-definitions.md).
+- **Login limits per account:** 10 failed logins an hour for one account, from any
+  address, and at most 60 login attempts, successful or not, per address in 15 minutes.
+  Wrong two-factor codes are limited to 5 in 15 minutes per account.
+- The admin's Service page shows wrong two-factor codes (`auth.2fa_failed`) among the
+  login events; they are deleted after 90 days like the others.
+
+### Changed
+- **New passwords need 10 characters** (was 8) and are refused if they are on a built-in
+  list of common passwords (also with digits or symbols added, so `Password1234` is out)
+  or have fewer than 5 different characters. There are no rules about character types.
+  Existing passwords keep working until they are changed.
+- **Logging out ends the account's sessions on all devices.** Before, it only removed the
+  cookie, and a copied cookie worked for up to 7 days.
+- The new Security page shows in the menu for managers and admins.
+
+### Security
+- Closes three gaps found in the [security review](docs/security-review.md):
+  - Guessing one account's password from many addresses was never stopped, and someone
+    with their own account could log in between guesses to reset the failure count. Logins
+    are now also limited per account and per address.
+  - A copied session cookie survived logging out.
+  - The platform admin, who can open any bar in support mode, was protected by a password
+    only.
+- The two-factor secret is stored encrypted (AES-256-GCM, key derived from
+  `SESSION_SECRET`), so a copy of the database can't generate codes. Recovery codes are
+  stored as hashes.
+
+### Documentation
+- The [install guide](https://harautia.github.io/myWorkSchedule/self-hosting/install/)
+  explains the admin's first login and how to recover from a lost phone.
+- The API reference lists the new endpoints, limits and fields.
+
+### Upgrading
+- Run the migrations as usual (they run at start unless `MIGRATE_ON_START` is off). The
+  `users` table gets four columns: `totp_secret`, `totp_enabled_at`, `totp_last_step` and
+  `totp_recovery_hashes`.
+- **The next time the platform admin logs in, the app asks to set up two-factor login and
+  nothing else works until it is done.** Do it in a browser you trust, with an
+  authenticator app at hand, and save the recovery codes. The requirement can't be turned
+  off with a setting.
+- Changing `SESSION_SECRET` now also makes the stored two-factor secrets unreadable. After
+  changing it, run `npm run reset-2fa` for each account that used it and set it up again.
+- Not included yet: a QR code (the setup shows the key to type into the app), making new
+  recovery codes without turning two-factor login off, and two-factor login for employees.
+
 ## [0.4.1] – 2026-12-26
 
 Better server logs. No database changes: upgrade by pulling the new image.

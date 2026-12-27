@@ -1,6 +1,6 @@
 {
   "name": "myworkschedule-backend",
-  "version": "0.4.1",
+  "version": "0.5.0",
   "main": "index.js",
   "type": "commonjs",
   "scripts": {
@@ -12,7 +12,8 @@
     "migrate:test": "cross-env NODE_ENV=test knex migrate:latest",
     "migrate:rollback": "knex migrate:rollback",
     "seed": "knex seed:run",
-    "create-admin": "node scripts/createAdmin.js"
+    "create-admin": "node scripts/createAdmin.js",
+    "reset-2fa": "node scripts/reset2fa.js"
   },
   "author": "Hannu Rautiainen",
   "license": "AGPL-3.0-or-later",

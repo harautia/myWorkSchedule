@@ -75,7 +75,13 @@ an admin can change managers' accounts.
   `session_version`.
 - `requireAuth` loads the user, bar and role from the database on every request, so changes
   take effect immediately.
-- A new password raises `session_version`, which ends all earlier sessions.
+- A new password, and logging out, raise `session_version`, which ends all earlier sessions.
+- Two-factor login (`utils/totp.js`, `utils/twoFactor.js`, `controllers/twoFactor.js`): after a
+  correct password, `/api/login` sets a 5-minute `login_challenge` cookie instead of a session,
+  and `/api/login/2fa` checks the code. The secret is stored encrypted with a key from
+  `SESSION_SECRET`. `requireAuth` refuses an admin without it (`config.REQUIRE_ADMIN_2FA`);
+  `requireSessionOnly` is for the routes that must work before it is set up. Tests switch the
+  requirement off in `tests/helper.js`.
 - `requireGroup(...)` guards the routes. In the frontend, `src/utils/access.js` only decides
   which pages to show; the backend enforces the same rules.
 
