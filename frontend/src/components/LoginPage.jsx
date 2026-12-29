@@ -24,7 +24,8 @@ const LoginPage = ({ onLogin, emailEnabled, onSignup }) => {
     setError(null)
     try {
       const user = await authService.login(login.trim(), password)
-      if (user.twoFactorRequired) {
+      // An admin who hasn't set it up yet is logged in; the app then shows the setup.
+      if (user.twoFactorRequired && !user.id) {
         setNeedsCode(true)
         setSubmitting(false)
         return

@@ -44,6 +44,20 @@ describe('TwoFactorPage', () => {
 })
 
 describe('LoginPage with two-factor login', () => {
+  test('an admin who has not set it up yet is logged in, not asked for a code', async () => {
+    const admin = { id: 1, name: 'Admin', twoFactorRequired: true, twoFactorEnabled: false }
+    authService.login.mockResolvedValue(admin)
+    const onLogin = vi.fn()
+    const user = userEvent.setup()
+    render(<LoginPage onLogin={onLogin} emailEnabled={false} />)
+
+    await user.type(screen.getByLabelText('Email or username'), 'admin')
+    await user.type(screen.getByLabelText('Password'), 'secret')
+    await user.click(screen.getByRole('button', { name: 'Log in' }))
+    expect(onLogin).toHaveBeenCalledWith(admin)
+    expect(screen.queryByLabelText('Code')).not.toBeInTheDocument()
+  })
+
   test('asks for the code after the password', async () => {
     authService.login.mockResolvedValue({ twoFactorRequired: true })
     authService.loginWithCode.mockResolvedValue({ id: 1, name: 'Admin' })

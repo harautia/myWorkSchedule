@@ -468,8 +468,17 @@
       "job.failed": "Background job {{job}} failed: {{message}}",
       "email.failed": "Sending email failed: {{message}}",
       "stripe.webhook_failed": "Stripe webhook problem ({{reason}}): {{message}}",
-      "auth.2fa_failed": "Wrong two-factor code ({{during}})"
+      "auth.2fa_failed": "Wrong two-factor code ({{during}})",
+      "auth.email_changed": "Admin's email changed"
     }
+  },
+  "adminEmail": {
+    "title": "Your email",
+    "missing": "Your account has no email yet.",
+    "hint": "You can log in with it instead of your username, and it is needed for resetting a forgotten password.",
+    "address": "Mail Address",
+    "password": "Current password",
+    "saved": "Your email is now {{email}}."
   },
   "twoFactor": {
     "title": "Two-factor login",

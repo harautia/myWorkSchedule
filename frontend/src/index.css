@@ -1374,6 +1374,49 @@ nav {
   margin: 0;
 }
 
+/* Security page: the admin's email and two-factor login */
+.security-card {
+  max-width: 520px;
+}
+
+.security-card h2 {
+  margin: 0;
+  font-size: var(--font-size-lg);
+}
+
+.security-card h3 {
+  margin: 0;
+  font-size: var(--font-size-base);
+}
+
+.security-card > form,
+.security-card > div {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.security-card > p,
+.security-card > form > p,
+.security-card > div > p {
+  margin: 0;
+}
+
+.security-card .form-field {
+  gap: var(--space-2);
+  font-size: var(--font-size-base);
+  font-weight: 600;
+  color: var(--color-text);
+}
+
+.security-card .form-field input {
+  font-weight: 400;
+}
+
+.security-card .btn {
+  align-self: flex-start;
+}
+
 /* Two-factor login */
 .recovery-codes {
   display: grid;

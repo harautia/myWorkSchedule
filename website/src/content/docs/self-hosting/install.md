@@ -59,11 +59,12 @@ curl http://127.0.0.1:3003/api/health
 ## 4. Create the first admin
 
 ```bash
-docker compose exec app npm run create-admin -- --username admin --name "Your Name"
+docker compose exec app npm run create-admin -- --username admin --name "Your Name" --email you@example.com
 ```
 
 You're asked for the password twice; it isn't shown while you type. The admin manages
-the installation: bars and their managers.
+the installation: bars and their managers. The email is optional and can be added or
+changed later on the app's Security page.
 
 The first time the admin logs in, the app asks to set up two-factor login with an
 authenticator app (Google Authenticator, Aegis, 1Password and others), and nothing else

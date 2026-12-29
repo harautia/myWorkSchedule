@@ -5,10 +5,12 @@ import { clearOfflineData } from './offline'
 //   organizationId, employeeId, emailVerified }
 
 // login is an email address or a username. Answers { twoFactorRequired: true }
-// when the account uses two-factor login: send the code with loginWithCode next.
+// and no user when the account uses two-factor login: send the code with
+// loginWithCode next. A user who must still set it up also has
+// twoFactorRequired, but is logged in.
 const login = async (login, password) => {
   const res = await api.post('/login', { login, password })
-  if (res.data.twoFactorRequired) return res.data
+  if (res.data.twoFactorRequired && !res.data.id) return res.data
   await clearOfflineData()
   return res.data
 }
@@ -35,4 +37,7 @@ const getCurrentUser = () =>
       throw error
     })
 
-export default { login, loginWithCode, logout, getCurrentUser }
+// A platform admin sets or changes their own email.
+const updateEmail = (email, password) => api.put('/me/email', { email, password }).then((res) => res.data)
+
+export default { login, loginWithCode, logout, getCurrentUser, updateEmail }

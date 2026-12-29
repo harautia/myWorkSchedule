@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import AcceptInvitePage from './components/AcceptInvitePage'
+import AdminEmailSection from './components/admin/AdminEmailSection'
 import AppFooter from './components/AppFooter'
 import BarSettingsPage from './components/BarSettingsPage'
 import BarsPage from './components/BarsPage'
@@ -23,7 +24,7 @@ import authService from './services/auth'
 import barService from './services/bar'
 import { setUnauthorizedHandler } from './services/api'
 import useOnline from './hooks/useOnline'
-import { canEditSchedule, pagesFor, subscriptionAccess } from './utils/access'
+import { ADMIN, canEditSchedule, pagesFor, subscriptionAccess } from './utils/access'
 import { applyBarSettings } from './utils/barSettings'
 import { clearLinkFromUrl, linkFromUrl } from './utils/links'
 
@@ -266,6 +267,7 @@ const App = () => {
       {activePage === 'billing' && <BillingPage key={user.subscriptionStatus} />}
       {activePage === 'bars' && <BarsPage hosted={appInfo?.deploymentMode === 'hosted'} onSupport={handleSupport} />}
       {activePage === 'service' && <ServicePage />}
+      {activePage === 'security' && user.groups.includes(ADMIN) && <AdminEmailSection email={user.email} onChanged={refreshUser} />}
       {activePage === 'security' && <TwoFactorPage onChanged={refreshUser} />}
       {!activePage && (user.barId && subscriptionAccess(user) === 'billing_only'
         ? <SubscriptionInactive />

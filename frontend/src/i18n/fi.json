@@ -468,8 +468,17 @@
       "job.failed": "Taustatehtävä {{job}} epäonnistui: {{message}}",
       "email.failed": "Sähköpostin lähetys epäonnistui: {{message}}",
       "stripe.webhook_failed": "Stripen webhook-ongelma ({{reason}}): {{message}}",
-      "auth.2fa_failed": "Väärä kaksivaiheisen kirjautumisen koodi ({{during}})"
+      "auth.2fa_failed": "Väärä kaksivaiheisen kirjautumisen koodi ({{during}})",
+      "auth.email_changed": "Ylläpitäjän sähköposti vaihdettu"
     }
+  },
+  "adminEmail": {
+    "title": "Sähköpostisi",
+    "missing": "Tililläsi ei ole vielä sähköpostia.",
+    "hint": "Voit kirjautua sillä käyttäjätunnuksen sijaan, ja sitä tarvitaan unohtuneen salasanan vaihtamiseen.",
+    "address": "Sähköpostiosoite",
+    "password": "Nykyinen salasana",
+    "saved": "Sähköpostisi on nyt {{email}}."
   },
   "twoFactor": {
     "title": "Kaksivaiheinen kirjautuminen",

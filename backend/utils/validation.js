@@ -130,5 +130,6 @@ module.exports = {
   newAccountError,
   inviteError,
   isEmail,
+  EMAIL_ERROR,
   accountChangesError
 }

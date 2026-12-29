@@ -6,6 +6,19 @@ breaking changes, which are always described under **Upgrading**.
 
 ## [Unreleased]
 
+### Added
+- **The platform admin can set and change their own email** on the **Security** page,
+  confirmed with the password. Before this, an admin created without `--email` had no way
+  to add one, and so couldn't reset a forgotten password by email. New API endpoint
+  `PUT /api/me/email`.
+
+### Changed
+- The Security page shows its sections as cards, with clearer labels and spacing.
+
+### Fixed
+- An admin who hadn't set up two-factor login yet was asked for a code after the password
+  instead of being shown the setup, until the page was reloaded.
+
 ## [0.5.1] – 2026-12-27
 
 The two-factor setup shows a QR code. No database changes: upgrade by pulling the new

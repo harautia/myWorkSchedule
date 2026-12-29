@@ -1,7 +1,11 @@
 const Users = require('../models/users')
+const AuditLog = require('../models/auditLog')
 const { verifyPassword } = require('../utils/passwords')
-const { loginLimiter, loginAccountLimiter, loginAttemptLimiter, twoFactorLimiter } = require('../utils/rateLimiter')
-const { requireSessionOnly } = require('../utils/middleware')
+const { loginLimiter, loginAccountLimiter, loginAttemptLimiter, twoFactorLimiter, accountPasswordLimiter } = require('../utils/rateLimiter')
+const { requireAuth, requireGroup, requireSessionOnly } = require('../utils/middleware')
+const { ADMIN } = require('../utils/groups')
+const { UNIQUE_VIOLATION } = require('../utils/accounts')
+const { isEmail, EMAIL_ERROR } = require('../utils/validation')
 const events = require('../utils/events')
 const { verifySecondFactor, withTwoFactorFlags } = require('../utils/twoFactor')
 const { startSession, endSession, sessionPayload, startChallenge, challengePayload, endChallenge } = require('../utils/session')
@@ -78,6 +82,34 @@ authRouter.post('/logout', async (request, response) => {
 // The logged-in user: { id, username, email, name, groups, barId, barName, employeeId }
 authRouter.get('/me', requireSessionOnly, (request, response) => {
   response.json(request.user)
+})
+
+// { email, password }: a platform admin sets or changes their own email. Only
+// for admins: everyone else's email is changed by their manager or an admin,
+// but nobody is above the admin. The password is asked for because the email
+// is used for logging in and for password resets. A wrong one answers 403, as
+// a 401 would make the app think the session has ended.
+authRouter.put('/me/email', requireAuth, requireGroup(ADMIN), accountPasswordLimiter, async (request, response) => {
+  const { email, password } = request.body
+  if (!isEmail(email)) return response.status(400).json({ error: EMAIL_ERROR })
+  if (typeof password !== 'string') return response.status(400).json({ error: 'password is required' })
+
+  const row = await Users.findById(request.user.id)
+  if (!(await verifyPassword(password, row.password_hash))) {
+    return response.status(403).json({ error: 'wrong password' })
+  }
+
+  const address = email.trim().toLowerCase()
+  if (address !== row.email) {
+    try {
+      await Users.update(row.id, { email: address })
+    } catch (error) {
+      if (error.code !== UNIQUE_VIOLATION) throw error
+      return response.status(409).json({ error: `email ${address} is already in use` })
+    }
+    await AuditLog.add({ action: 'auth.email_changed', actorUserId: row.id })
+  }
+  response.json({ email: address })
 })
 
 module.exports = authRouter
