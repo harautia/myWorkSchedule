@@ -18,7 +18,7 @@ curl -fsSLO https://raw.githubusercontent.com/harautia/myWorkSchedule/master/doc
 curl -fsSL https://raw.githubusercontent.com/harautia/myWorkSchedule/master/.env.example -o .env
 # fill in POSTGRES_PASSWORD and SESSION_SECRET in .env (openssl rand -hex 32)
 docker compose up -d
-docker compose exec app npm run create-admin -- --username admin --name "Your Name"
+docker compose exec app npm run create-admin -- --username admin --name "Your Name" --email you@example.com
 ```
 
 Then put a reverse proxy with HTTPS in front of `127.0.0.1:3003`; see the

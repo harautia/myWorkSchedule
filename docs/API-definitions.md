@@ -124,6 +124,7 @@ Limits are counted per IP address, unless the row says otherwise. Endpoints on t
 | `POST /api/login`, `POST /api/login/2fa` | 10 failed attempts in 15 minutes, and 60 attempts of any kind in 15 minutes |
 | `POST /api/login` | 10 failed attempts an hour for one account (the login in the body), from any address |
 | `POST /api/login/2fa`, `POST /api/2fa/enable`, `POST /api/2fa/disable` | 5 wrong codes in 15 minutes for one account, from any address |
+| `PUT /api/me/email` | 5 wrong passwords in 15 minutes for one account, from any address |
 | `/api/invites/*`, `/api/password-reset*`, `/api/verify-email*` | 20 requests in 15 minutes |
 | `POST /api/signup` | 5 requests an hour |
 | `POST /api/employees`, `POST /api/employees/:employeeId/invite` | 50 requests an hour |
@@ -256,6 +257,7 @@ the database can't be reached. Use it for uptime monitoring.
 | POST | `/api/login/2fa` | Public | Second step of a login with two-factor login |
 | POST | `/api/logout` | Public | Logs out, on every device |
 | GET | `/api/me` | Logged in | Returns the logged-in [User](#user) |
+| PUT | `/api/me/email` | Admin | Sets or changes the admin's own email |
 | GET | `/api/2fa` | Logged in | Two-factor status: `{ enabled, required, recoveryCodesLeft }` |
 | POST | `/api/2fa/setup` | Logged in | Starts the setup; returns `{ secret, otpauthUrl }` |
 | POST | `/api/2fa/enable` | Logged in | Confirms the setup with `{ code }`; returns `{ recoveryCodes }` |
@@ -292,6 +294,12 @@ code.
 
 Clears the session cookie, ends all the account's sessions (a copied cookie stops working
 too) and returns `{ ok: true }`.
+
+### `PUT /api/me/email`
+
+Body: `{ email, password }`, where `password` is the admin's current password. Sets or changes
+the logged-in platform admin's email and returns `{ email }`. `400` for an invalid email, `403`
+for a wrong password or an account that isn't an admin, `409` if the email is in use.
 
 ### Two-factor login (`/api/2fa`)
 

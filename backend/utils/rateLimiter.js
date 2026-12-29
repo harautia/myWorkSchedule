@@ -68,6 +68,20 @@ const twoFactorLimiter = rateLimit({
   message: { error: 'too many wrong codes, please try again later' }
 })
 
+// Confirming a change to one's own account with the password: a stolen session
+// mustn't be able to guess it. Counts only wrong passwords (403).
+const accountPasswordLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 5,
+  standardHeaders: true,
+  legacyHeaders: false,
+  skipSuccessfulRequests: true,
+  requestWasSuccessful: (request, response) => response.statusCode !== 403,
+  keyGenerator: (request) => `user:${request.user.id}`,
+  handler: limited('accountPassword'),
+  message: { error: 'too many wrong passwords, please try again later' }
+})
+
 // Password reset requests and invitation links: each request may send an email
 // or try a token, so allow only a few per address.
 const accountLinkLimiter = rateLimit({
@@ -104,4 +118,4 @@ const inviteLimiter = rateLimit({
   message: { error: 'too many invitations at once, please try again later' }
 })
 
-module.exports = { loginLimiter, loginAccountLimiter, loginAttemptLimiter, twoFactorLimiter, accountLinkLimiter, signupLimiter, inviteLimiter }
+module.exports = { loginLimiter, loginAccountLimiter, loginAttemptLimiter, twoFactorLimiter, accountPasswordLimiter, accountLinkLimiter, signupLimiter, inviteLimiter }

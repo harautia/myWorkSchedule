@@ -82,11 +82,11 @@ const TwoFactorPage = ({ forced = false, onChanged }) => {
   }
 
   if (!status) {
-    return <section className="billing-page">{error ? <p className="form-error" role="alert">{error}</p> : t('app.loading')}</section>
+    return <section className="card security-card">{error ? <p className="form-error" role="alert">{error}</p> : t('app.loading')}</section>
   }
 
   return (
-    <section className="billing-page" aria-label={t('twoFactor.title')}>
+    <section className="card security-card" aria-label={t('twoFactor.title')}>
       <h2>{t('twoFactor.title')}</h2>
       {forced && <p className="form-notice" role="status">{t('twoFactor.required')}</p>}
       {error && <p className="form-error" role="alert">{error}</p>}
