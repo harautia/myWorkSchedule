@@ -82,6 +82,9 @@ an admin can change managers' accounts.
   `SESSION_SECRET`. `requireAuth` refuses an admin without it (`config.REQUIRE_ADMIN_2FA`);
   `requireSessionOnly` is for the routes that must work before it is set up. Tests switch the
   requirement off in `tests/helper.js`.
+- `PUT /api/me/email` (`controllers/auth.js`) lets the platform admin set their own email,
+  confirmed with the current password; wrong passwords are limited per account in
+  `utils/rateLimiter.js`. The form is `components/admin/AdminEmailSection.jsx`.
 - `requireGroup(...)` guards the routes. In the frontend, `src/utils/access.js` only decides
   which pages to show; the backend enforces the same rules.
 

@@ -31,6 +31,10 @@ provider's, or a sending service such as Postmark, Mailgun, Brevo or Amazon SES.
 copy and send by other means (e.g. a text message). "Forgot password?" isn't shown; a
 manager (for employees) or the admin (for managers) sets a new password instead.
 
+The platform admin needs an email on their own account to use "forgot password". Set it
+with `--email` in `create-admin`, or later on the app's **Security** page (asks for the
+password).
+
 ## Shown in the app
 
 These appear in the footer of every page, including the login page.
